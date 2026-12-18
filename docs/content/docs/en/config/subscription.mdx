@@ -68,8 +68,8 @@ The **format is chosen by path**, each with its own enable toggle:
 | **Mihomo (explicit)**          | `/mihomo/`       | `subClashEnable` | Alias for the full `subClashPath` profile.          |
 | **Clash for Windows (legacy)** | `/clash-legacy/` | `subClashEnable` | YAML limited to proxy types, transports, and ciphers supported by the legacy Clash core. |
 
-Only enabled inbounds using **VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, MTProto, TUIC, or Hysteria2**
-appear in a subscription, ordered by their sub-sort index by default (TUIC and AmneziaWG are included in raw links and Clash/Mihomo profiles, but omitted from JSON endpoints; MTProto is included in raw links). Requesting `subPath`
+Only enabled inbounds using **VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, MTProto, TUIC, Hysteria2, AnyTLS, NaiveProxy, Juicity, or Snell**
+appear in a subscription, ordered by their sub-sort index by default (TUIC and AmneziaWG are included in raw links and Clash/Mihomo profiles, but omitted from JSON endpoints; MTProto is included in raw links). AnyTLS, NaiveProxy, Juicity and Snell are included in raw links and omitted from JSON endpoints; Clash/Mihomo profiles get `type: snell` entries for Snell and `type: anytls` entries for AnyTLS over TLS only (no mihomo version supports AnyTLS over REALITY), and leave NaiveProxy and Juicity out. Requesting `subPath`
 with an `Accept: text/html` header (or `?html=1`) returns a human-readable info
 page instead of the raw body. For a subscription with an **HWID Limit** the page
 shows usage and the subscription URLs only: a browser sends no `X-HWID`, so the

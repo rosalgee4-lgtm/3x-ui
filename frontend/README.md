@@ -1,201 +1,200 @@
-# 3x-ui frontend
+# 3x-ui 前端
 
-React 19 + Ant Design 6 + TypeScript + Vite 8. Three SPA bundles —
-`index.html` (admin panel SPA, all `/panel/*` routes), `login.html`
-(login + 2FA), and `subpage.html` (public subscription viewer). All
-three are built into `../internal/web/dist/` and embedded into the Go binary
-via `embed.FS`.
+React 19 + Ant Design 6 + TypeScript + Vite 8。三个 SPA bundle——
+`index.html`（管理面板 SPA，所有 `/panel/*` 路由）、`login.html`
+（登录 + 2FA）和 `subpage.html`（公开的订阅查看页）。三者
+都构建到 `../internal/web/dist/`，并通过 `embed.FS` 嵌入 Go 二进制文件。
 
-State is split between local `useState`, TanStack Query for server
-state, and `useTheme` / `useWebSocket` contexts. Form validation,
-API parsing, and the xray config model all run through a single
-shared Zod schema tree (see [Schemas](#schemas)).
+状态分为三部分：本地 `useState`、用于服务端状态的 TanStack Query，
+以及 `useTheme` / `useWebSocket` context。表单校验、
+API 解析和 xray 配置模型都经过同一棵
+共享的 Zod schema 树（见 [Schemas](#schemas)）。
 
-## Dev
+## 开发
 
 ```sh
 npm install
 npm run dev
 ```
 
-Vite serves on `http://localhost:5173/`. API calls and `/panel/*`
-routes proxy to the Go panel at `http://localhost:2053/`, so start
-the Go panel first (`go run main.go`) and then Vite. The proxy
-auto-rewrites `/panel`, `/panel/settings`, `/panel/inbounds`,
-`/panel/xray` to the matching Vite-served HTML, so the sidebar's
-production-style links work without round-tripping through Go.
+Vite 在 `http://localhost:5173/` 上提供服务。API 调用和 `/panel/*`
+路由代理到 `http://localhost:2053/` 上的 Go 面板，所以先启动
+Go 面板（`go run main.go`），再启动 Vite。代理会
+自动把 `/panel`、`/panel/settings`、`/panel/inbounds`、
+`/panel/xray` 改写到对应的、由 Vite 提供的 HTML，这样侧边栏中
+与生产环境一致的链接无需绕道 Go 也能工作。
 
-## Scripts
+## 脚本
 
-| Command | What |
+| 命令 | 作用 |
 |---|---|
-| `npm run dev` | Vite dev server with API + WS proxy to Go |
-| `npm run build` | Regenerates the OpenAPI spec, then builds into `../internal/web/dist/` |
-| `npm run preview` | Serve the built bundle locally |
-| `npm run typecheck` | `tsc --noEmit` (strict, no emit) |
-| `npm run lint` | oxlint over `src/` + `tools/` (`.oxlintrc.json`) |
-| `npm run lint:deprecated` | Type-aware sweep for JSDoc `@deprecated` APIs (on demand) |
-| `npm run format` | oxfmt (`.oxfmtrc.json`) — rewrites `src/` + `tools/` in place |
-| `npm run format:check` | oxfmt in check mode (no writes) |
-| `npm run test` | Vitest single run (schema fixtures, link parsers, …) |
-| `npm run test:watch` | Vitest watch mode |
-| `npm run storybook` | Storybook dev server on `:6006` (component workbench + autodocs) |
-| `npm run build-storybook` | Static Storybook build — CI compile-checks every story |
-| `npm run gen:api` | Build `public/openapi.json` from `pages/api-docs/endpoints.ts` |
-| `npm run gen:zod` | Run the Go-side openapigen tool → `src/generated/{zod,types,schemas,examples}.ts` |
+| `npm run dev` | Vite 开发服务器，带到 Go 的 API + WS 代理 |
+| `npm run build` | 重新生成 OpenAPI 规范，然后构建到 `../internal/web/dist/` |
+| `npm run preview` | 在本地提供构建好的 bundle |
+| `npm run typecheck` | `tsc --noEmit`（严格模式，不输出文件） |
+| `npm run lint` | 对 `src/` + `tools/` 运行 oxlint（`.oxlintrc.json`） |
+| `npm run lint:deprecated` | 类型感知地扫描带 JSDoc `@deprecated` 的 API（按需运行） |
+| `npm run format` | oxfmt（`.oxfmtrc.json`）——原地重写 `src/` + `tools/` |
+| `npm run format:check` | 以检查模式运行 oxfmt（不写文件） |
+| `npm run test` | Vitest 单次运行（schema fixtures、链接解析器等） |
+| `npm run test:watch` | Vitest 监视模式 |
+| `npm run storybook` | Storybook 开发服务器，监听 `:6006`（组件工作台 + autodocs） |
+| `npm run build-storybook` | Storybook 静态构建——CI 会编译检查每个 story |
+| `npm run gen:api` | 从 `pages/api-docs/endpoints.ts` 构建 `public/openapi.json` |
+| `npm run gen:zod` | 运行 Go 侧的 openapigen 工具 → `src/generated/{zod,types,schemas,examples}.ts` |
 
-CI runs `typecheck`, `lint`, `format:check`, `test`, `build`, and
-`build-storybook` on every PR (see `../.github/workflows/ci.yml`).
+CI 对每个 PR 运行 `typecheck`、`lint`、`format:check`、`test`、`build` 和
+`build-storybook`（见 `../.github/workflows/ci.yml`）。
 
-### Inbound accessibility verification
+### 入站表单无障碍验证
 
-`npm test` includes the real inbound form and native-select regression fixtures.
-After `npm run build-storybook`, serve the built stories with
-`npx vite preview --outDir storybook-static --host 127.0.0.1 --port 6006` and, in
-another terminal, run `node tools/check-inbound-keyboard.mjs`. CI runs this check
-too. It uses real Chromium Tab/Arrow/Enter input, checks native selected values
-in the accessibility tree, captures create/edit requests, and verifies focus
-containment and return. Its HTTP boundary is stubbed; backend configuration
-generation and server validation are unchanged.
+`npm test` 包含真实的入站表单和原生 select 的回归 fixtures。
+`npm run build-storybook` 之后，用
+`npx vite preview --outDir storybook-static --host 127.0.0.1 --port 6006` 提供构建好的 stories，并在
+另一个终端运行 `node tools/check-inbound-keyboard.mjs`。CI 也会运行这项
+检查。它使用真实的 Chromium Tab/Arrow/Enter 输入，在无障碍树中检查原生
+select 的选中值，捕获创建/编辑请求，并验证焦点
+被限制在对话框内以及关闭后焦点的返回。它的 HTTP 边界是桩；后端配置
+生成和服务器端校验不受影响。
 
-Mobile viewport emulation and accessibility-tree checks do not prove TalkBack
-or NVDA compatibility. On actual Android TalkBack/Chrome and Windows NVDA:
+移动端视口模拟和无障碍树检查并不能证明与 TalkBack
+或 NVDA 兼容。在真实的 Android TalkBack/Chrome 和 Windows NVDA 上：
 
-1. Open Add Inbound, explore Protocol, open the native picker, choose Shadowsocks
-   and confirm the control announces its selected value. Cancel another picker
-   and confirm the value and focus stay unchanged.
-2. Visit Protocol, select an encryption method, then Stream; choose RAW,
-   WebSocket, gRPC and XHTTP and verify the dependent fields and their labels.
-3. Check Security's None/TLS/REALITY radios; try certificate/uTLS selections and
-   the ALPN multi-select, searchable node/fallback fields, clearing and custom tags.
-4. Trigger a custom-share-address validation error from another tab. Confirm
-   the form reveals/focuses the field and reads its hint/error. Correct it and save.
-5. Edit the inbound, confirm Protocol remains disabled, save a transport change,
-   and close/reopen with keyboard and touch exploration. Focus must return to
-   the opener and Tab/Shift+Tab must stay inside the open dialog.
+1. 打开 Add Inbound，浏览 Protocol，打开原生选择器，选择 Shadowsocks，
+   确认控件读出了选中的值。取消另一个选择器，
+   确认值和焦点保持不变。
+2. 访问 Protocol，选择一种加密方式，然后进入 Stream；依次选择 RAW、
+   WebSocket、gRPC 和 XHTTP，验证相关字段及其标签。
+3. 检查 Security 的 None/TLS/REALITY 单选按钮；尝试证书/uTLS 选择、
+   ALPN 多选、可搜索的节点/回落字段、清空以及自定义标签。
+4. 在另一个标签页中触发自定义分享地址的校验错误。确认
+   表单会显示/聚焦到该字段并读出其提示/错误。修正后保存。
+5. 编辑该入站，确认 Protocol 仍处于禁用状态，保存一次传输方式的改动，
+   并用键盘和触摸浏览关闭/重新打开。焦点必须回到
+   打开对话框的控件上，Tab/Shift+Tab 必须停留在打开的对话框内。
 
-### One-off: scan for deprecated APIs
+### 一次性任务：扫描已弃用的 API
 
-Run this command to sweep the codebase for usages of APIs marked
-with the JSDoc `@deprecated` tag (AntD prop renames, Zod renames,
-removed Web APIs, etc.):
+运行此命令，扫描代码库中对标有
+JSDoc `@deprecated` 标签的 API 的使用（AntD 属性改名、Zod 改名、
+已移除的 Web API 等）：
 
 ```sh
 npm run lint:deprecated
 ```
 
-It is oxlint's type-aware mode (`oxlint-tsgolint`, which drives the
-TypeScript 7 `typescript-go` checker) narrowed to `no-deprecated`, and
-is not wired into `npm run lint` because typed linting needs a full
-type-check pass.
+它是 oxlint 的类型感知模式（`oxlint-tsgolint`，驱动
+TypeScript 7 的 `typescript-go` 检查器），只启用 `no-deprecated` 规则；它
+没有接入 `npm run lint`，因为带类型的 lint 需要一次完整的
+类型检查。
 
-## Production build
+## 生产构建
 
 ```sh
 npm run build
 ```
 
-Outputs to `../internal/web/dist/` (HTML at the root, hashed JS/CSS under
-`assets/`). `manualChunks` splits AntD, icons, codemirror, and
-react-query into separate vendor bundles to keep the per-page
-initial JS small. The Go binary embeds this directory at compile
-time and `internal/web/controller/dist.go` serves the per-page HTML.
+输出到 `../internal/web/dist/`（HTML 在根目录，带哈希的 JS/CSS 在
+`assets/` 下）。`manualChunks` 把 AntD、图标、codemirror 和
+react-query 拆分成独立的 vendor bundle，以保持每个页面的
+初始 JS 较小。Go 二进制文件在编译时嵌入此目录，
+由 `internal/web/controller/dist.go` 提供各页面的 HTML。
 
-### PWA mode
+### PWA 模式
 
-The login and panel pages expose a minimal network-only Progressive Web App.
-The manifest, service worker, registration script, and icons are embedded with
-the frontend and served under the runtime `webBasePath`. The service worker
-does not use Cache Storage, does not intercept requests, and does not provide
-offline access; panel authentication, API calls, and WebSocket traffic remain
-normal network requests.
+登录页和面板页提供一个最小化的、只走网络的渐进式 Web 应用（PWA）。
+manifest、service worker、注册脚本和图标随前端一起嵌入，
+并在运行时的 `webBasePath` 下提供。该 service worker
+不使用 Cache Storage，不拦截请求，也不提供
+离线访问；面板认证、API 调用和 WebSocket 流量仍是
+普通的网络请求。
 
-## Layout
+## 目录结构
 
 ```
 frontend/
-├── index.html, login.html, subpage.html  # 3 Vite entries
+├── index.html, login.html, subpage.html  # 3 个 Vite 入口
 ├── tsconfig.json
-├── .oxlintrc.json                        # oxlint config (replaces the ESLint flat config)
-├── .oxfmtrc.json                         # oxfmt config (Prettier-compatible settings)
+├── .oxlintrc.json                        # oxlint 配置（取代 ESLint flat config）
+├── .oxfmtrc.json                         # oxfmt 配置（与 Prettier 兼容的设置）
 ├── tools/oxlint/
-│   └── input-number-guard.mjs            # oxlint JS plugin: the #6121/#6127 cleared-
-│                                         #   InputNumber guard (oxlint has no
-│                                         #   no-restricted-syntax)
+│   └── input-number-guard.mjs            # oxlint JS 插件：#6121/#6127 的
+│                                         #   InputNumber 清空防护（oxlint 没有
+│                                         #   no-restricted-syntax）
 ├── vitest.config.ts
 ├── vite.config.js
-├── .storybook/                           # Storybook config (main.ts, preview.tsx)
+├── .storybook/                           # Storybook 配置（main.ts、preview.tsx）
 ├── scripts/
 │   └── build-openapi.mjs                 # endpoints.ts → openapi.json
 └── src/
-    ├── entries/         # Per-page bootstrap (createRoot + render)
-    ├── main.tsx         # Shared root for the admin SPA (index.html)
-    ├── routes.tsx       # react-router routes mounted under /panel/
-    ├── pages/           # One folder per route, page component + helpers
+    ├── entries/         # 各页面的启动文件（createRoot + render）
+    ├── main.tsx         # 管理 SPA（index.html）的共享根组件
+    ├── routes.tsx       # 挂在 /panel/ 下的 react-router 路由
+    ├── pages/           # 每个路由一个目录，含页面组件 + 辅助代码
     │   ├── index/, login/, inbounds/, clients/, xray/, nodes/,
     │   ├── settings/, api-docs/, sub/
-    ├── layouts/         # AdminLayout (sidebar + header + outlet)
-    ├── components/      # Cross-page React components (+ co-located *.stories.tsx)
-    ├── hooks/           # useClients, useTheme, useWebSocket, …
-    ├── api/             # fetch client + CSRF handling, TanStack Query bridge,
-    │                    #   WebSocket client + queryClient.ts
-    ├── i18n/            # react-i18next init (locales in internal/web/translation/)
-    ├── lib/xray/        # Pure functions: link generation, defaults,
-    │                    #   form ⇄ wire adapters, protocol capabilities
-    ├── schemas/         # Zod source-of-truth (see "Schemas" below)
-    ├── generated/       # Code-generated zod + ts types from Go
-    │                    #   (DO NOT hand-edit — regenerated by gen:zod)
-    ├── models/          # Thin legacy types still in transit
-    │                    #   (DBInbound, Status, AllSetting)
-    ├── styles/          # Shared CSS modules
-    ├── test/            # Vitest specs + golden fixtures
+    ├── layouts/         # AdminLayout（侧边栏 + 顶栏 + outlet）
+    ├── components/      # 跨页面的 React 组件（+ 同目录的 *.stories.tsx）
+    ├── hooks/           # useClients、useTheme、useWebSocket 等
+    ├── api/             # fetch 客户端 + CSRF 处理、TanStack Query 桥接、
+    │                    #   WebSocket 客户端 + queryClient.ts
+    ├── i18n/            # react-i18next 初始化（语言文件在 internal/web/translation/）
+    ├── lib/xray/        # 纯函数：链接生成、默认值、
+    │                    #   表单 ⇄ 线格式适配器、协议能力
+    ├── schemas/         # Zod 唯一可信来源（见下文 "Schemas"）
+    ├── generated/       # 由 Go 代码生成的 zod + ts 类型
+    │                    #   （不要手工编辑——由 gen:zod 重新生成）
+    ├── models/          # 仍在迁移中的少量旧类型
+    │                    #   （DBInbound、Status、AllSetting）
+    ├── styles/          # 共享 CSS 模块
+    ├── test/            # Vitest 测试 + golden fixtures
     │   ├── *.test.ts
     │   ├── __snapshots__/
-    │   └── golden/fixtures/  # Per-(protocol × network × security) JSON
-    └── utils/           # HttpUtil, ClipboardManager, SizeFormatter, …
+    │   └── golden/fixtures/  # 每个（协议 × 传输 × 安全）组合一个 JSON
+    └── utils/           # HttpUtil、ClipboardManager、SizeFormatter 等
 ```
 
 ## Schemas
 
-`src/schemas/` is the single source of truth for the xray
-configuration model. Every API response is parsed through it,
-every form field is validated against it, and TypeScript types
-are inferred via `z.infer<typeof X>` — never hand-written.
+`src/schemas/` 是 xray
+配置模型的唯一可信来源。每个 API 响应都经过它解析，
+每个表单字段都按它校验，TypeScript 类型
+通过 `z.infer<typeof X>` 推导——绝不手写。
 
 ```
 schemas/
-├── primitives/      # Atomic reusable schemas (port, protocol, sniffing, …)
-├── api/             # Backend response shapes (e.g. SlimInboundSchema)
-├── forms/           # User-facing form shapes (narrower than api/)
+├── primitives/      # 原子级可复用 schema（port、protocol、sniffing 等）
+├── api/             # 后端响应结构（例如 SlimInboundSchema）
+├── forms/           # 面向用户的表单结构（比 api/ 更窄）
 ├── protocols/
-│   ├── inbound/     # Per-protocol settings (vmess, vless, trojan, …)
+│   ├── inbound/     # 各协议的设置（vmess、vless、trojan 等）
 │   ├── outbound/
-│   ├── stream/      # Network transports (tcp, ws, grpc, xhttp, kcp, …)
-│   └── security/    # TLS, Reality, none
+│   ├── stream/      # 网络传输（tcp、ws、grpc、xhttp、kcp 等）
+│   └── security/    # TLS、Reality、none
 ├── client.ts, dns.ts, routing.ts, setting.ts, status.ts, xray.ts
-└── _envelope.ts     # Generic `Msg<T>` envelope wrapper
+└── _envelope.ts     # 通用的 `Msg<T>` 信封包装
 ```
 
-Patterns:
+模式：
 
-- **Discriminated unions** for polymorphic data — inbound `settings`
-  is `z.discriminatedUnion('protocol', […])`, same for stream and
-  security.
-- **Three validation layers**, non-overlapping:
-  - API boundary: `parseMsg(msg, schema, ctx)` inside TanStack
-    Query `queryFn` — warns on a mismatch and returns the payload; pass
-    `{ strict: true }` to throw instead
-  - Form input: `rules={{ validate: rhfZodValidate(schema.shape.field) }}` on
-    every `FormField` — blocks submit + per-field inline error
-  - Wire request: `Schema.parse(payload)` inside `mutationFn` — throws,
-    because a malformed payload here is always a developer bug
-- **No `.loose()` or `[key: string]: any`** in production schemas.
-  `typescript/no-explicit-any: error` is enforced by oxlint.
+- 多态数据使用**可辨识联合**——入站的 `settings`
+  是 `z.discriminatedUnion('protocol', […])`，stream 和
+  security 同理。
+- **三层校验**，互不重叠：
+  - API 边界：在 TanStack
+    Query 的 `queryFn` 中调用 `parseMsg(msg, schema, ctx)`——不匹配时发出警告并返回载荷；传入
+    `{ strict: true }` 则改为抛出异常
+  - 表单输入：每个 `FormField` 上的 `rules={{ validate: rhfZodValidate(schema.shape.field) }}`
+    ——阻止提交 + 按字段显示内联错误
+  - 线上请求：在 `mutationFn` 中调用 `Schema.parse(payload)`——抛出异常，
+    因为这里出现格式错误的载荷一定是开发者的 bug
+- 生产 schema 中**不允许 `.loose()` 或 `[key: string]: any`**。
+  `typescript/no-explicit-any: error` 由 oxlint 强制执行。
 
-## Form pattern (Pattern A)
+## 表单模式（模式 A）
 
-All non-trivial modals use this single pattern — React Hook Form for the
-state, AntD's `<Form>` only as the layout:
+所有非简单的弹窗都使用这同一种模式——React Hook Form 管理
+状态，AntD 的 `<Form>` 只负责布局：
 
 ```tsx
 const form = useForm<InboundFormValues>({ defaultValues: initialValues });
@@ -215,66 +214,65 @@ const onSubmit = (values: InboundFormValues) => createInbound.mutateAsync(values
 </FormProvider>
 ```
 
-`FormField` (from `@/components/form/rhf`) bridges a React Hook Form
-`Controller` to an AntD input and renders the field's error as help text.
-No `safeParse`-on-submit handlers, no `useRef<any>` for form
-references, no inline `z.string().min(1)` in rules. Conditional
-fields use `<Form.Item dependencies={...} shouldUpdate>` with the
-nested protocol schema.
+`FormField`（来自 `@/components/form/rhf`）把 React Hook Form 的
+`Controller` 桥接到 AntD 输入控件，并把字段错误渲染为帮助文本。
+不要在提交时用 `safeParse` 处理，不要用 `useRef<any>` 引用
+表单，不要在 rules 中内联 `z.string().min(1)`。条件
+字段使用 `<Form.Item dependencies={...} shouldUpdate>` 配合
+嵌套的协议 schema。
 
-## Testing
+## 测试
 
-Vitest runs everything under `src/test/`. Schemas have **golden
-fixture suites** — one JSON per `(protocol × network × security)`
-combination round-tripped through `schema.parse` → link generator
-→ snapshot. Regenerate snapshots after intentional changes:
+Vitest 运行 `src/test/` 下的所有测试。schema 有 **golden
+fixture 测试套件**——每个 `(protocol × network × security)`
+组合一个 JSON，依次经过 `schema.parse` → 链接生成器
+→ 快照的往返。有意改动后重新生成快照：
 
 ```sh
 npx vitest run -u
 ```
 
-Fixtures live in `src/test/golden/fixtures/` and are auto-discovered
-via `import.meta.glob`.
+fixtures 位于 `src/test/golden/fixtures/`，通过
+`import.meta.glob` 自动发现。
 
 ## Storybook
 
-Reusable components in `src/components/` are developed and documented in
-**Storybook** (`@storybook/react-vite`). It is a component workbench, not part
-of the shipped panel — nothing here is embedded into the Go binary. The built
-Storybook is published with the docs site at
-[docs.sanaei.dev/storybook](https://docs.sanaei.dev/storybook/) by
-`.github/workflows/docs-deploy.yml`.
+`src/components/` 中的可复用组件在
+**Storybook**（`@storybook/react-vite`）中开发并记录文档。它是组件工作台，不是
+随面板发布的一部分——这里的任何东西都不会嵌入 Go 二进制文件。构建好的
+Storybook 由 `.github/workflows/docs-deploy.yml` 随文档站点一起发布到
+[docs.sanaei.dev/storybook](https://docs.sanaei.dev/storybook/)。
 
 ```sh
-npm run storybook        # dev server on http://localhost:6006
-npm run build-storybook  # static build; CI runs this to compile-check every story
+npm run storybook        # 开发服务器，地址 http://localhost:6006
+npm run build-storybook  # 静态构建；CI 运行它来编译检查每个 story
 ```
 
-Addons: `@storybook/addon-docs` renders an autodocs page per component,
-`@storybook/addon-a11y` flags accessibility issues in the canvas, and
-`@storybook/addon-vitest` runs every story as a headless-browser test under
-`npm run test` (Playwright/Chromium — run `npx playwright install chromium` once
-locally). The `.storybook/preview.tsx` decorator wraps every story in the AntD
-`ConfigProvider` and adds a light/dark theme toggle to the toolbar.
+插件：`@storybook/addon-docs` 为每个组件渲染一个 autodocs 页面，
+`@storybook/addon-a11y` 在画布中标出无障碍问题，
+`@storybook/addon-vitest` 在 `npm run test` 下把每个 story 作为无头浏览器测试运行
+（Playwright/Chromium——在本地先运行一次 `npx playwright install chromium`）。
+`.storybook/preview.tsx` 中的装饰器用 AntD
+`ConfigProvider` 包裹每个 story，并在工具栏中添加亮色/暗色主题切换。
 
-Conventions for a story:
+story 的约定：
 
-- Co-locate it with its component as `<Component>.stories.tsx`.
-- Set `tags: ['autodocs']` so it gets a generated docs page.
-- Document props via story metadata, not JSDoc (the repo bans `//` comments): a
-  component summary in `parameters.docs.description.component` and per-prop text
-  in `argTypes[prop].description`. `satisfies Meta<typeof Component>` keeps the
-  metadata type-checked.
+- 与组件放在同一目录，命名为 `<Component>.stories.tsx`。
+- 设置 `tags: ['autodocs']`，以便生成文档页面。
+- 通过 story 元数据而不是 JSDoc 记录 props（仓库禁止 `//` 注释）：
+  组件概述写在 `parameters.docs.description.component`，每个 prop 的说明
+  写在 `argTypes[prop].description`。`satisfies Meta<typeof Component>` 让
+  元数据也经过类型检查。
 
-## Adding a new page
+## 添加新页面
 
-Most new routes go inside the admin SPA (`index.html`) via
-`routes.tsx` — no new HTML or Vite entry needed.
+大多数新路由都通过 `routes.tsx` 放在管理 SPA（`index.html`）中
+——不需要新的 HTML 或 Vite 入口。
 
-1. Add the page component under `src/pages/<page>/`.
-2. Register it in `src/routes.tsx` under the `/panel/...` tree.
-3. If you need a brand-new top-level bundle (login-style standalone
-   page), add the HTML at `frontend/<page>.html`, an entry at
-   `src/entries/<page>.tsx`, and register it in `rollupOptions.input`
-   in `vite.config.js`. Then add the Go controller call to
-   `serveDistPage(c, "<page>.html")`.
+1. 在 `src/pages/<page>/` 下添加页面组件。
+2. 在 `src/routes.tsx` 的 `/panel/...` 树下注册它。
+3. 如果需要一个全新的顶层 bundle（类似登录页的独立
+   页面），在 `frontend/<page>.html` 添加 HTML，在
+   `src/entries/<page>.tsx` 添加入口，并在 `vite.config.js` 的
+   `rollupOptions.input` 中注册。然后添加调用
+   `serveDistPage(c, "<page>.html")` 的 Go controller 代码。

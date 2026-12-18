@@ -1,0 +1,134 @@
+---
+title: AnyTLS
+description: 在 3x-ui 中配置 AnyTLS 入站——TLS 或 REALITY 安全层、填充方案、分享链接以及 Clash/mihomo 导出。
+icon: Shuffle
+---
+
+**AnyTLS** 是一种运行在 TLS 连接内部的代理协议，它按照**填充方案**（padding scheme）对最初的若干个数据包进行填充，
+使内层握手不再呈现“TLS 套 TLS”特有的包长特征。在 3x-ui 中，AnyTLS 入站监听 **TCP** 端口，安全层可选
+**TLS** 或 **REALITY**。
+
+<Callout type="info">
+  Xray-core 并未实现 AnyTLS：该入站由面板自己提供。每个通过认证的客户端都会经由一个回环 SOCKS 入站转发进
+  Xray，因此路由规则、出站和按客户端的流量统计都与其他入站完全一致。
+</Callout>
+
+## 设置项
+
+| 字段 | 存储位置 | 说明 |
+| --- | --- | --- |
+| **端口** | `port` | AnyTLS 监听的 TCP 端口。 |
+| **安全** | `streamSettings.security` | `tls`（默认）或 `reality`。保存其他值会被拒绝。 |
+| **TLS** | `streamSettings.tlsSettings` | 证书与私钥、SNI、ALPN 和指纹——与其他 TLS 入站使用同一个安全选项卡。参见 [SSL 证书](/docs/config/ssl-certificates)。 |
+| **REALITY** | `streamSettings.realitySettings` | 目标地址、服务器名称、密钥对和 Short ID，按 [REALITY](/docs/config/reality) 中的说明配置。 |
+| **填充方案** | `settings.paddingScheme` | 每行一条规则。留空则使用协议默认方案（见下文）。 |
+| — | `settings.log_level` | 此入站的最低日志级别。表单中不显示；如有需要，请在入站 JSON 中编辑。 |
+
+已启用的入站在保存时会被检查：证书、私钥或 REALITY 设置必须可用，否则面板会拒绝保存，而不是让一个正在运行的监听器停掉。
+
+### 填充方案
+
+填充方案包含一行 `stop=<count>`，用于设置填充多少个数据包；其余每行对应一个包序号，值为以逗号分隔的
+`min-max` 字节范围或 `c`（AnyTLS 协议定义的检查点）。服务端只负责校验方案并将其下发给客户端，由客户端执行填充。
+缺少 `stop` 行、某个范围的最大值小于最小值或超过 65535，或者整个方案超过 65535 字节，都会被拒绝。
+字段留空时使用默认方案：
+
+```text title="默认填充方案"
+stop=8
+0=30-30
+1=100-400
+2=400-500,c,500-1000,c,500-1000,c,500-1000,c,500-1000
+3=9-9,500-1000
+4=500-1000
+5=500-1000
+6=500-1000
+7=500-1000
+```
+
+## 客户端
+
+AnyTLS 客户端仅凭**密码**（`settings.clients[].password`）识别。**邮箱**（1–255 个 UTF-8 字节）用于在流量统计和
+`user` 路由规则中标识该客户端；UUID（`id`）会被保存，但协议本身不使用。流量配额（`totalGB`）、到期时间（`expiryTime`）
+以及启用/禁用与其他入站相同。
+
+<Callout type="warn">
+  同一个 AnyTLS 入站的两个客户端不能使用相同的密码——服务端无法区分它们，因此保存会被拒绝。
+</Callout>
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+打开 **Inbounds → Add**，协议选择 **AnyTLS**，并指定一个 TCP 端口（例如 `443`）。
+</Step>
+
+<Step>
+### 选择安全层
+
+选择 **TLS** 并提供与 SNI 匹配的证书和私钥；或者选择 **REALITY**，填写目标地址和密钥。
+</Step>
+
+<Step>
+### 添加客户端
+
+每个客户端需要一个**邮箱**和一个不重复的**密码**。新建客户端时面板会自动生成随机密码。
+</Step>
+
+<Step>
+### 导出
+
+复制客户端的 `anytls://` 分享链接或二维码，或者直接下发订阅。
+</Step>
+
+</Steps>
+
+## 分享链接格式
+
+```text
+anytls://<password>@<host>:<port>/?security=tls&sni=<sni>&alpn=<alpn>&fp=<fingerprint>&insecure=0#<remark>
+anytls://<password>@<host>:<port>/?security=reality&sni=<sni>&pbk=<public-key>&sid=<short-id>&fp=<fingerprint>&support-x25519mlkem768=true#<remark>
+```
+
+- **TLS**：`sni`、`alpn` 和 `fp` 取自 TLS 设置，为空时省略。只有当[受管主机](/docs/operations/multi-node#受管主机)允许不安全证书时才会写入 `insecure=1`。
+- **REALITY**：`sni`、`pbk`、`sid` 和 `fp` 取自 REALITY 设置（设置了 `pqv` 时也会写入）。始终会附加
+  `support-x25519mlkem768=true`：服务端会丢弃不带 X25519MLKEM768 密钥交换参数的 ClientHello，因此客户端必须提供它。
+
+示例：
+
+```text
+anytls://s3cret-pass@vpn.example.com:443/?fp=chrome&insecure=0&security=tls&sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+Clash/Mihomo 订阅会把**基于 TLS** 的 AnyTLS 入站输出为 `type: anytls` 代理：
+
+```yaml title="clash-anytls.yaml"
+proxies:
+  - name: "alice"
+    type: anytls
+    server: vpn.example.com
+    port: 443
+    password: s3cret-pass
+    udp: true
+    sni: vpn.example.com
+    client-fingerprint: chrome
+```
+
+如果固定了证书指纹，该指纹会写入 `fingerprint`；允许不安全证书时会输出 `skip-cert-verify: true`。
+
+<Callout type="warn">
+  目前没有任何 mihomo 版本支持基于 REALITY 的 AnyTLS，因此 **REALITY 入站不会出现在 Clash 订阅中**
+  （旧版 Clash 端点则在任何情况下都不包含 AnyTLS）。使用 REALITY 时，请在基于 sing-box 的客户端中导入 `anytls://` 链接。
+</Callout>
+
+## 限制
+
+- 没有客户端的入站不会打开端口。
+- 仅限本地面板：AnyTLS 入站不能分配给远程节点。
+- 只有入站，没有 AnyTLS 出站。
+- 不包含在 JSON 订阅中；原始链接和 Clash/Mihomo（仅 TLS）会包含它。
+- 按客户端的 IP 限制（`limitIp`）对其不生效，与 TUIC 相同。

@@ -1,4 +1,4 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+[中文](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
 <p align="center">
   <picture>
@@ -26,10 +26,11 @@
 
 ## 功能特性
 
-- **多协议入站** — VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC v5、Hysteria2、MTProto、HTTP、SOCKS (Mixed)、Dokodemo-door / Tunnel 和 TUN。
+- **多协议入站** — VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC v5、Hysteria2、AnyTLS、NaiveProxy、Juicity、Snell v4/v5、MTProto、HTTP、SOCKS (Mixed)、Dokodemo-door / Tunnel 和 TUN。
 - **现代传输与安全** — TCP (Raw)、mKCP、WebSocket、gRPC、HTTPUpgrade 和 XHTTP，并通过 TLS、XTLS 和 REALITY 加密。
 - **内置 AmneziaWG** — 抗 DPI 的 WireGuard 直接在面板内的用户态网络栈上运行，无需内核模块、DKMS 或额外软件包。
-- **内置 TUIC v5** — 基于 QUIC 的高性能代理，支持原生 UDP 中继流量统计、0-RTT 握手和 BBR 拥塞控制。
+- **原生 TUIC v5 服务端** — 进程内的 Go QUIC 服务端，接入 Xray 路由并按客户端统计流量；服务端可使用 BBR 和 New Reno。客户端配置中会保留 CUBIC，但服务端目前会回退为 New Reno。
+- **面板原生提供的 AnyTLS、NaiveProxy、Juicity 和 Snell 入站** — 由面板自身提供服务，再经本地回环 SOCKS 入站转交给 Xray，因此同样享有 Xray 路由、出站和按客户端的流量统计。详见[新增协议：AnyTLS / NaiveProxy / Juicity / Snell](#新增协议anytls--naiveproxy--juicity--snell)。
 - **MTProto 代理** — 按客户端配置 FakeTLS 密钥、广告标签和配额，实时生效且不会断开已有连接。
 - **回落 (Fallback)** — 通过 Xray 的 fallback 功能在单个端口上提供多种协议（例如在 443 端口上同时使用 VLESS 和 Trojan）。
 - **按客户端管理** — 流量配额、到期日期、可豁免受信任地址的 IP 限制、HWID 设备数限制、定时续期周期、实时在线状态，以及一键分享链接、二维码和订阅。
@@ -43,6 +44,53 @@
 - **灵活的存储** — SQLite（默认）或 PostgreSQL。
 - **14 种界面语言**，支持深色和浅色主题。
 - **Fail2ban 集成**，用于强制执行按客户端的 IP 限制。
+
+## 新增协议：AnyTLS / NaiveProxy / Juicity / Snell
+
+> [!NOTE]
+> 本 README 描述的是一个分支（fork），它在上游 3X-UI 的基础上新增了下列四种入站协议。下文「快速开始」中的安装命令仍从上游 [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui/releases) 的发布版本下载；只有包含这些改动的构建才提供这四种协议。
+
+Xray-core 本身并未实现这四种协议，它们由面板自己提供服务：面板完成客户端认证后，通过一个本地回环（loopback）SOCKS 入站把每个客户端的连接转交给 Xray，因此路由、出站以及按客户端的流量统计都与其他入站完全一样。
+
+### AnyTLS
+
+- **传输 / 安全：** 基于 TLS 或 REALITY。
+- **分享链接：** `anytls://password@host:port/?security=tls|reality...`
+- **客户端：** mihomo / Clash Meta 可以使用基于 TLS 的 AnyTLS；目前没有任何 mihomo 版本支持基于 REALITY 的 AnyTLS（需要使用基于 sing-box 的客户端），因此 REALITY 的 AnyTLS 入站不会出现在 Clash 订阅中。
+- **密码唯一：** AnyTLS 以密码识别客户端，同一入站中的两个客户端不能使用相同的密码。
+
+### NaiveProxy
+
+- **传输 / 安全：** 带 NaiveProxy 填充（padding）的 HTTPS 正向代理（HTTP/2 和 HTTP/1.1 CONNECT）；仅支持 TLS；不支持 HTTP/3 / QUIC。
+- **认证：** 用户名为客户端 UUID，密码为客户端密码。没有有效凭据的探测请求只会收到一个普通的 404 响应。
+- **分享链接：** `naive+https://uuid:password@host:port/`
+- **订阅：** 不会出现在 Clash 订阅中。
+
+### Juicity
+
+- **传输 / 安全：** 基于 QUIC；仅支持 TLS（ALPN `h3`）；拥塞控制可选 `bbr`、`cubic`、`new_reno`。
+- **分享链接：** `juicity://uuid:password@host:port?...`
+- **订阅：** 不会出现在 Clash 订阅中。
+
+### Snell v4 / v5
+
+- **传输 / 安全：** 每个客户端一个 PSK（即客户端密码）；可选 simple-obfs 混淆（`http` / `tls`）；UDP 可开可关。
+- **v5 说明：** v5 使用与 v4 兼容的 TCP 线路协议提供服务，Snell v5 的 QUIC 代理模式尚未实现。
+- **分享链接：** `snell://psk@host:port?version=..&obfs=..&udp=true`
+- **客户端：** Clash / mihomo 订阅会生成 `type: snell` 条目。
+- **PSK 唯一：** Snell 以密码（PSK）识别客户端，同一入站中的两个客户端不能使用相同的密码。
+
+### 四种协议的共同限制
+
+- **仅限本地面板：** 不能分配给远程节点。
+- **仅入站：** 没有对应的出站。
+- **不包含在 JSON 订阅中。**
+- **按客户端 IP 限制（`limitIp`）不生效**，与 TUIC 相同。
+
+### 开发者说明
+
+- 代码位置：`internal/relaysrv`（公共基础）以及 `internal/{anytls,naive,juicity,snell}`；各驱动通过 `tuic.RegisterDriver` 注册，`model.Protocol.IsNativeRelay()` 用于识别这类协议。
+- 真实客户端互通性探针：[`tools/relayinterop`](tools/relayinterop/)（mihomo）和 [`tools/juicityinterop`](tools/juicityinterop/)（Juicity 参考客户端），分别通过 `XUI_RELAY_INTEROP_CLIENT` 和 `XUI_JUICITY_INTEROP_CLIENT` 启用。
 
 ## 截图
 

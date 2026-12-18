@@ -1,0 +1,96 @@
+---
+title: NaiveProxy
+description: 在 3x-ui 中配置 NaiveProxy 入站——带 NaiveProxy 填充的 HTTPS 正向代理、客户端凭据、分享链接及限制。
+icon: Globe
+---
+
+**NaiveProxy** 通过一个看起来与普通网站无异的 **HTTPS 正向代理**转发流量：客户端建立 TLS 连接，用 HTTP
+代理凭据完成认证后发送 `CONNECT` 请求，双方再对每条隧道最初的若干帧加上 NaiveProxy 的填充。3x-ui 的
+NaiveProxy 入站在 **TCP** 端口上接受 **HTTP/2** 和 **HTTP/1.1** 的 `CONNECT` 请求，并且始终使用 **TLS**。
+
+<Callout type="info">
+  Xray-core 并未实现 NaiveProxy：该入站由面板自己提供。每个通过认证的客户端都会经由一个回环 SOCKS 入站转发进
+  Xray，因此路由规则、出站和按客户端的流量统计都与其他入站完全一致。
+</Callout>
+
+## 设置项
+
+NaiveProxy 没有协议层面的专属选项，所有配置都在安全选项卡中。
+
+| 字段 | 存储位置 | 说明 |
+| --- | --- | --- |
+| **端口** | `port` | HTTPS 代理的 TCP 端口（通常为 `443`）。 |
+| **安全** | `streamSettings.security` | 必须为 `tls`。保存 `none` 或 `reality` 会被拒绝。 |
+| **TLS** | `streamSettings.tlsSettings` | 证书与私钥、SNI 和 ALPN。参见 [SSL 证书](/docs/config/ssl-certificates)。未设置 ALPN 列表时，服务端提供 `h2` 和 `http/1.1`；由于原版 NaiveProxy 客户端只使用 HTTP/2，`h2` 始终会被加入。 |
+| — | `settings.log_level` | 此入站的最低日志级别。表单中不显示；如有需要，请在入站 JSON 中编辑。 |
+
+已启用的入站在保存时会被检查：证书或私钥不可用时，面板会拒绝保存，而不是让一个正在运行的监听器停掉。
+
+## 客户端
+
+代理**用户名是客户端的 UUID**（`settings.clients[].id`），**密码是客户端的密码**（`settings.clients[].password`）。
+**邮箱**（1–255 个 UTF-8 字节）用于在流量统计和 `user` 路由规则中标识该客户端。流量配额（`totalGB`）、到期时间
+（`expiryTime`）以及启用/禁用与其他入站相同。
+
+<Callout type="info">
+  不带有效代理凭据的请求——包括浏览器或扫描器对该端口的探测——只会得到一个普通的 `404` 页面，
+  就像访问一台在该路径下什么都没有的 Web 服务器。
+</Callout>
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+打开 **Inbounds → Add**，协议选择 **NaiveProxy**，并指定一个 TCP 端口（例如 `443`）。
+</Step>
+
+<Step>
+### 配置 TLS
+
+提供客户端将要连接的域名所对应的证书和私钥，并把 SNI 设为该域名。
+</Step>
+
+<Step>
+### 添加客户端
+
+每个客户端需要**邮箱**、**UUID** 和**密码**；新建客户端时面板会自动生成 UUID 和密码。
+</Step>
+
+<Step>
+### 导出
+
+复制客户端的 `naive+https://` 分享链接或二维码，或者直接下发订阅。
+</Step>
+
+</Steps>
+
+## 分享链接格式
+
+```text
+naive+https://<uuid>:<password>@<host>:<port>/?sni=<sni>#<remark>
+```
+
+`sni` 取自 TLS 设置，为空时省略。链接中不写 ALPN 和指纹：`naive+https` 这个 scheme 本身就表示基于 TLS 的 HTTP/2。
+
+示例：
+
+```text
+naive+https://8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a:s3cret-pass@vpn.example.com:443/?sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+NaiveProxy 入站**不会**出现在 Clash/Mihomo 订阅中。请在支持 NaiveProxy 的客户端中使用分享链接。
+
+## 限制
+
+- **不支持 HTTP/3（QUIC）**——只支持基于 TCP 的 HTTP/2 和 HTTP/1.1 `CONNECT`。
+- `CONNECT` 只承载 TCP，不提供 UDP 转发。
+- 没有客户端的入站不会打开端口。
+- 仅限本地面板：NaiveProxy 入站不能分配给远程节点。
+- 只有入站，没有 NaiveProxy 出站。
+- 不包含在 JSON 订阅中；原始链接会包含它。
+- 按客户端的 IP 限制（`limitIp`）对其不生效，与 TUIC 相同。

@@ -109,19 +109,28 @@ ip_ssl_detect_ipv6() {
     printf '%s\n' "${chosen[@]}" | LC_ALL=C sort -t $'\t' -k1,1n -k2,2 | cut -f2-
 }
 
+ip_ssl_ipv6_label_text() {
+    case "$1" in
+        'default route') printf '默认路由' ;;
+        stable) printf '稳定地址' ;;
+        temporary) printf '临时地址' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+
 ip_ssl_select_ipv6() {
     local interactive="$1" configured="${2:-}" row address answer selection i
     local -a candidates=() labels=()
     if [[ -n "$configured" ]]; then
         if ! ip_ssl_public_ipv6 "$configured"; then
-            printf 'Invalid public IPv6 in XUI_SSL_IPV6: %s\n' "$configured" >&2
+            printf '无效的公网 IPv6（来自 XUI_SSL_IPV6）：%s\n' "$configured" >&2
             return 1
         fi
         printf '%s\n' "$configured"
         return 0
     fi
     [[ "$interactive" == 1 ]] || return 0
-    printf 'Detecting public IPv6 addresses...\n' >&2
+    printf '正在检测公网 IPv6 地址...\n' >&2
     while IFS=$'\t' read -r address row; do
         [[ -n "$address" ]] || continue
         candidates+=("$address"); labels+=("$row")
@@ -129,45 +138,45 @@ ip_ssl_select_ipv6() {
     address=''
     if ((${#candidates[@]} == 1)); then
         address="${candidates[0]}"
-        printf '\nDetected IPv6 (%s):\n%s\n' "${labels[0]}" "$address" >&2
+        printf '\n检测到 IPv6（%s）：\n%s\n' "$(ip_ssl_ipv6_label_text "${labels[0]}")" "$address" >&2
     elif ((${#candidates[@]} > 1)); then
-        printf '\nDetected IPv6 candidates:\n' >&2
-        for ((i=0;i<${#candidates[@]};i++)); do printf '%d) %s (%s)\n' "$((i+1))" "${candidates[i]}" "${labels[i]}" >&2; done
+        printf '\n检测到多个候选 IPv6：\n' >&2
+        for ((i=0;i<${#candidates[@]};i++)); do printf '%d) %s（%s）\n' "$((i+1))" "${candidates[i]}" "$(ip_ssl_ipv6_label_text "${labels[i]}")" >&2; done
         while true; do
-            printf 'Choose a number, m for manual entry, or Enter to skip: ' >&2
+            printf '请输入序号选择，输入 m 手动填写，或直接回车跳过：' >&2
             IFS= read -r selection || selection=''
             [[ -n "$selection" ]] || return 0
             [[ "$selection" != m && "$selection" != M ]] || break
             if [[ "$selection" =~ ^[0-9]{1,5}$ ]] && ((10#$selection >= 1 && 10#$selection <= ${#candidates[@]})); then
                 address="${candidates[10#$selection-1]}"; break
             fi
-            printf 'Invalid selection.\n' >&2
+            printf '无效的选择。\n' >&2
         done
     else
-        printf 'No suitable public IPv6 address was detected.\n' >&2
+        printf '未检测到合适的公网 IPv6 地址。\n' >&2
     fi
     if [[ -n "$address" ]]; then
         if [[ "${labels[*]}" == *temporary* ]]; then
-            printf 'Temporary IPv6 addresses can change; renewal requires this address to remain reachable.\n' >&2
+            printf '临时 IPv6 地址可能会变化；证书续期要求该地址始终可以访问。\n' >&2
         fi
         while true; do
-            printf 'Include %s in the SSL certificate? [y/N]: ' "$address" >&2
+            printf '是否将 %s 加入 SSL 证书？[y/N]: ' "$address" >&2
             IFS= read -r answer || answer=''
             case "$answer" in
                 y|Y) printf '%s\n' "$address"; return 0 ;;
                 n|N|'') break ;;
-                *) printf 'Please answer y or n.\n' >&2 ;;
+                *) printf '请输入 y 或 n。\n' >&2 ;;
             esac
         done
     fi
     while true; do
-        printf 'Enter a public IPv6 address manually or press Enter to skip: ' >&2
+        printf '请手动输入一个公网 IPv6 地址，或直接回车跳过：' >&2
         IFS= read -r address || address=''
         address="${address#"${address%%[![:space:]]*}"}"
         address="${address%"${address##*[![:space:]]}"}"
         [[ -n "$address" ]] || return 0
         if ip_ssl_public_ipv6 "$address"; then printf '%s\n' "$address"; return 0; fi
-        printf 'Invalid public IPv6 address. Enter one address, without a subnet or zone ID.\n' >&2
+        printf '无效的公网 IPv6 地址。请只输入一个地址，不要带子网前缀或区域 ID。\n' >&2
     done
 }
 
@@ -205,11 +214,11 @@ ip_ssl_prepare_listener() {
         fi
     done < <("$acme" --version 2> /dev/null)
     if [[ -z "$version" ]]; then
-        printf 'Dual-stack IP certificates require acme.sh 3.1.5 or newer. Upgrade acme.sh and retry; the confirmed IPv6 was not omitted.\n' >&2
+        printf '双栈 IP 证书需要 acme.sh 3.1.5 或更高版本。请升级 acme.sh 后重试（不会擅自去掉已确认的 IPv6）。\n' >&2
         return 1
     fi
     if ! ip_ssl_dual_stack_probe "$port"; then
-        printf 'Cannot serve HTTP-01 over both IPv4 and IPv6 on port %s. Check socat, IPv6 support and port conflicts. No certificate request was sent.\n' "$port" >&2
+        printf '无法在端口 %s 上同时通过 IPv4 和 IPv6 响应 HTTP-01 验证。请检查 socat、IPv6 支持和端口冲突。未发送任何证书申请。\n' "$port" >&2
         return 1
     fi
     # Consumed as an array by the standalone installer and menu entry points.
@@ -227,7 +236,7 @@ ip_ssl_enable_openrc_cron() {
     [[ "$1" == alpine ]] || return 0
     if rc-service crond status >/dev/null 2>&1; then return 0; fi
     if ! rc-update add dcron default || ! rc-service dcron start; then
-        printf 'Could not enable the OpenRC cron service for IP certificate renewal.\n' >&2
+        printf '无法启用 IP 证书续期所需的 OpenRC cron 服务。\n' >&2
         return 1
     fi
 }
@@ -242,7 +251,7 @@ ip_ssl_link() {
 
 ip_ssl_lock() {
     local dir="$1" state="$1/.xui-ip-ssl"
-    command -v flock >/dev/null || { printf 'IP certificates require flock. Install it and retry.\n' >&2; return 1; }
+    command -v flock >/dev/null || { printf 'IP 证书需要 flock，请安装后重试。\n' >&2; return 1; }
     umask 077
     mkdir -p -- "$dir" || return 1
     [[ -d "$dir" && ! -L "$dir" && -O "$dir" ]] || return 1
@@ -311,7 +320,7 @@ ip_ssl_retire_legacy() {
     # A scheduled runner must be able to restore retired entries after SIGKILL.
     ip_ssl_schedule "$state" "${acme%/*}" || return 1
     if ip_ssl_legacy_busy "$acme"; then
-        printf 'Wait for the existing acme.sh command to finish, then retry IP certificate setup.\n' >&2
+        printf '请等待正在运行的 acme.sh 命令结束，然后重新设置 IP 证书。\n' >&2
         return 1
     fi
     for name in "${retire[@]}"; do
@@ -321,7 +330,7 @@ ip_ssl_retire_legacy() {
             mv -T -- "$home/$name" "$home/.xui-retired-$gen-$name" || return 1
     done
     if ip_ssl_legacy_busy "$acme"; then
-        printf 'An existing acme.sh command started during migration. Retry IP certificate setup after it exits.\n' >&2
+        printf '迁移期间有 acme.sh 命令启动。请在它退出后重新设置 IP 证书。\n' >&2
         return 1
     fi
 }
@@ -331,18 +340,18 @@ ip_ssl_recover() {
     local gen home='' current='' entry held file name failed=0 previous=''
     # These directories are unpublished work or journals already detached from recovery.
     if ! rm -rf -- "$state/pending-init" "$state/pending-cleanup"; then
-        printf 'Could not remove disposable IP certificate files at %s.\n' "$state" >&2
+        printf '无法删除 %s 处的临时 IP 证书文件。\n' "$state" >&2
         return 1
     fi
     [[ -e "$pending" || -L "$pending" ]] || return 0
     if [[ ! -d "$pending" || -L "$pending" || ! -f "$pending/generation" ]] ||
         ! IFS= read -r gen < "$pending/generation" || [[ ! "$gen" =~ ^gen\.[a-zA-Z0-9]+$ ]]; then
-        printf 'Invalid IP certificate generation journal. Keep recovery files at %s.\n' "$pending" >&2
+        printf '无效的 IP 证书版本日志。请保留 %s 处的恢复文件。\n' "$pending" >&2
         return 1
     fi
     current=$(readlink -- "$state/current") || current=''
     if [[ -f "$pending/home" ]] && ! IFS= read -r home < "$pending/home"; then
-        printf 'Invalid ACME home in the IP certificate journal. Keep recovery files at %s.\n' "$pending" >&2
+        printf 'IP 证书日志中的 ACME 主目录无效。请保留 %s 处的恢复文件。\n' "$pending" >&2
         return 1
     fi
 
@@ -381,7 +390,7 @@ ip_ssl_recover() {
                 if [[ -e "$held" ]]; then
                     if [[ -e "$home/$entry" || -L "$home/$entry" ]] ||
                         ! mv -T -- "$held" "$home/$entry"; then
-                        printf 'ACME recovery copy remains at %s\n' "$held" >&2
+                        printf 'ACME 恢复副本仍保留在 %s\n' "$held" >&2
                         failed=1
                     fi
                 elif [[ ! -d "$home/$entry" ]]; then
@@ -392,17 +401,17 @@ ip_ssl_recover() {
         if ((!failed)); then rm -rf -- "${state:?}/${gen:?}" || failed=1; fi
     fi
     if ((failed)); then
-        printf 'IP certificate recovery could not complete. Keep recovery files at %s and retry after resolving the error.\n' "$pending" >&2
+        printf 'IP 证书恢复未能完成。请保留 %s 处的恢复文件，排除错误后重试。\n' "$pending" >&2
         return 1
     fi
     # Remove the journal from the recovery path before deleting any of its files.
     if ! rm -f -- "$state/staging/fullchain.pem" "$state/staging/privkey.pem" ||
         ! mv -T -- "$pending" "$state/pending-cleanup"; then
-        printf 'Could not detach the IP certificate journal at %s\n' "$pending" >&2
+        printf '无法分离 %s 处的 IP 证书日志\n' "$pending" >&2
         return 1
     fi
     if ! rm -rf -- "$state/pending-cleanup"; then
-        printf 'Could not remove the disposable IP certificate journal at %s\n' "$state/pending-cleanup" >&2
+        printf '无法删除 %s 处的临时 IP 证书日志\n' "$state/pending-cleanup" >&2
         return 1
     fi
 }
@@ -447,9 +456,9 @@ ip_ssl_reload() {
     local gen="$1" reload="$2"
     if sh -c "$reload" 9>&-; then
         rm -f -- "$gen/reload-pending" ||
-            printf 'Could not clear the IP certificate reload marker.\n' >&2
+            printf '无法清除 IP 证书的重载标记。\n' >&2
     else
-        printf 'A valid certificate is installed. Panel reload failed and will be retried by the IP certificate job.\n' >&2
+        printf '有效证书已安装，但面板重载失败，IP 证书定时任务会自动重试。\n' >&2
     fi
 }
 
@@ -463,7 +472,7 @@ ip_ssl_schedule() (
     if ! existing=$(LC_ALL=C crontab -l 2>&1); then
         case "$existing" in
             *"no crontab for "*|*"No such file or directory"*) existing='' ;;
-            *) printf 'Could not read crontab: %s\n' "$existing" >&2; return 1 ;;
+            *) printf '无法读取 crontab：%s\n' "$existing" >&2; return 1 ;;
         esac
     fi
     if grep -Fxq -- "$line" <<< "$existing"; then return 0; fi
@@ -544,7 +553,7 @@ ip_ssl_transaction() (
         [[ -z "$ipv6" ]] || domains+=(-d "$ipv6")
         if ! "$acme" --issue "${scope[@]}" "${domains[@]}" --keylength ec-256 --standalone "${IP_SSL_LISTEN_ARGS[@]}" \
             --server letsencrypt --certificate-profile shortlived --days 6 --httpport "$port" --force; then
-            printf 'IP certificate issuance failed. Check external port 80 on each selected address.\n' >&2
+            printf 'IP 证书申请失败。请检查每个所选地址的外部 80 端口是否可访问。\n' >&2
             return 1
         fi
     else
@@ -561,11 +570,11 @@ ip_ssl_transaction() (
     rm -f -- "$stage/fullchain.pem" "$stage/privkey.pem" || return 1
     if ! "$acme" --installcert "${scope[@]}" --ecc -d "$ipv4" --key-file staging/privkey.pem \
         --fullchain-file staging/fullchain.pem --reloadcmd ""; then
-        printf 'Could not stage the IP certificate and key.\n' >&2
+        printf '无法暂存 IP 证书和私钥。\n' >&2
         return 1
     fi
     if ! ip_ssl_validate_pair "$stage/fullchain.pem" "$stage/privkey.pem" "$ipv4" "$ipv6"; then
-        printf 'Staged IP certificate failed SAN, validity or private-key checks.\n' >&2
+        printf '暂存的 IP 证书未通过 SAN、有效期或私钥校验。\n' >&2
         return 1
     fi
     cp -- "$stage/privkey.pem" "$work/privkey.pem" &&
@@ -601,7 +610,7 @@ ip_ssl_revoke_managed() (
     trap 'rm -f -- "$account"' EXIT
     ip_ssl_account_config "${managed_acme%/*}" "$state/current/acme" > "$account" || return 1
     "$managed_acme" --revoke --home "${managed_acme%/*}" --cert-home "$state/current/acme" --accountconf "$account" -d "$managed_ipv4" --ecc ||
-        printf 'CA revocation failed. Removing local renewal state and files.\n' >&2
+        printf 'CA 吊销失败。正在删除本地续期状态和证书文件。\n' >&2
     # Keep the lock inode and inert scheduled runner for later issuance.
     rm -f -- "$state/current" "$dir/fullchain.pem" "$dir/privkey.pem" || return 1
     for gen in "$state"/gen.*; do rm -rf -- "$gen" || return 1; done
@@ -623,19 +632,19 @@ ip_ssl_write_runner() {
     } > "$temp" && chmod 700 -- "$temp" && mv -Tf -- "$temp" "$state/renew-v1"; then
         return 0
     fi
-    rm -f -- "$temp" || printf 'Could not remove incomplete renewal helper %s\n' "$temp" >&2
+    rm -f -- "$temp" || printf '无法删除未完成的续期辅助脚本 %s\n' "$temp" >&2
     return 1
 }
 
 ip_ssl_issue_and_install() (
     local acme="$1" ipv4="$2" ipv6="$3" port="$4" dir="$5" reload="$6"
     if ! ip_ssl_ipv4 "$ipv4" || { [[ -n "$ipv6" ]] && ! ip_ssl_public_ipv6 "$ipv6"; }; then
-        printf 'Invalid IP certificate identifier; no ACME request was sent.\n' >&2
+        printf 'IP 证书标识无效；未发送任何 ACME 请求。\n' >&2
         return 1
     fi
     [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) || return 1
     [[ "$acme" == /* && "$acme" != *[$'\n\r']* && "$dir" == /* && "$dir" != *[$'\n\r%']* ]] || return 1
-    command -v crontab >/dev/null || { printf 'IP certificate renewal requires crontab.\n' >&2; return 1; }
+    command -v crontab >/dev/null || { printf 'IP 证书续期需要 crontab。\n' >&2; return 1; }
     ip_ssl_lock "$dir" && dir=$(cd -- "$dir" && pwd -P) && acme=$(readlink -f -- "$acme") &&
         ip_ssl_recover "$dir" || return 1
     ip_ssl_prepare_listener "$acme" "$port" "$ipv6" &&

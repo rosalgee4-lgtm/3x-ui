@@ -1,26 +1,21 @@
-# Inbounds summary projection for #7407
+# #7407 的入站摘要投影
 
-Phase 1 ships a compact, read-only response and retains the legacy settings
-projection as the authority for displayed membership counts. Legacy rows can
-contain blank entries, duplicate entries and non-boolean enable values. The
-normalized join records sibling attachments and canonical counters, but its
-revision does not certify that it mirrors the displayed settings roster.
+第 1 阶段交付了一个紧凑的只读响应，并继续以旧版的 settings 投影作为显示的成员数量的
+权威来源。旧数据行可能包含空条目、重复条目以及非布尔值的 enable 字段。规范化的关联表
+记录了同级挂载关系和规范计数器，但它的修订号并不能证明它与显示出来的 settings 名单一致。
 
-The summary reads narrow traffic and identity columns, indexes traffic
-directly for classification and avoids building the global overlay index
-until a fresh overlay exists. Settings are read in one cancellable query.
-Cold projection still reads the stored settings, and both cold and warm
-summary requests perform work proportional to the displayed memberships.
-A normalized fast path requires a parity check or a durable guarantee that
-the normalized projection preserves the displayed roster and its invalidation.
+摘要只读取较窄的流量列和身份列，直接对流量建立索引用于分类，并且在存在新鲜的叠加层
+之前不会构建全局叠加层索引。settings 通过一次可取消的查询读取。
+冷投影仍然要读取已存储的 settings，而冷、热两种摘要请求所做的工作都与显示的成员关系数量成正比。
+要走规范化快速路径，需要一次一致性校验，或者一个持久化的保证：规范化投影能够保持
+显示的名单及其失效机制。
 
-## Reproduce
+## 复现
 
-Run the bearer-authenticated HTTP fixture with a disposable database. It
-alternates routes and uses 20 inbounds with five memberships per distinct
-client. The scale run logs the decoded and gzip sizes, SQL calls and rows,
-request allocations, latency quantiles and representative query plans. Run
-the compiled test under a process monitor to capture peak RSS separately.
+使用一个一次性数据库运行带 bearer 认证的 HTTP 测试夹具。它交替请求两个路由，
+使用 20 个入站，每个不同的客户端有五个成员关系。规模测试会记录解码后大小和 gzip 大小、
+SQL 调用次数与行数、请求的内存分配、延迟分位数以及有代表性的查询计划。
+请在进程监控器下运行编译好的测试，单独采集峰值 RSS。
 
 ```sh
 go test -c -o /tmp/inbound-summary.test ./internal/web/controller
@@ -29,41 +24,35 @@ GOMAXPROCS=2 GOMEMLIMIT=4GiB XUI_SUMMARY_SCALE_TEST=1 \
   -test.run '^TestInboundSummaryProjectionScale$' -test.v
 ```
 
-For PostgreSQL, set `XUI_DB_TYPE=postgres` and `XUI_DB_DSN` to a disposable
-database. The fixture isolates each size in a separate schema. The default
-test without the scale flag covers the 1,000-membership case.
+对于 PostgreSQL，请将 `XUI_DB_TYPE=postgres`，并把 `XUI_DB_DSN` 指向一个一次性数据库。
+测试夹具会把每种规模隔离在单独的 schema 中。不带规模标志的默认测试覆盖 1,000 个成员关系的情形。
 
-## Local measurements
+## 本地测量结果
 
-WSL2, Go 1.27.4, SQLite 3.54.1 and PostgreSQL 16.15. Each cell compares
-the legacy slim route with the summary route. There were seven alternating
-requests per route, size and cache state with zero request errors. Cold
-samples invalidated the settings projection before each request. Warm
-samples primed both routes. SQL rows are the rows reported by GORM. The
-allocation delta is process-wide during one HTTP request, including SQL
-tracing and gzip. Peak RSS includes both routes, fixtures and all four sizes.
+环境：WSL2、Go 1.27.4、SQLite 3.54.1 和 PostgreSQL 16.15。每个单元格比较的是
+旧版 slim 路由与摘要路由。每个路由、规模和缓存状态各交替请求七次，请求错误为零。
+冷样本在每次请求前都使 settings 投影失效。热样本则预先预热了两个路由。
+SQL 行数是 GORM 报告的行数。内存分配增量是一次 HTTP 请求期间整个进程的分配量，
+包括 SQL 跟踪和 gzip。峰值 RSS 涵盖两个路由、测试夹具以及全部四种规模。
 
-| Engine     | Memberships |     Cold SQL rows |     Warm SQL rows | Cold HTTP p50, ms | Warm HTTP p50, ms |  Warm allocated bytes p50 |
-| ---------- | ----------: | ----------------: | ----------------: | ----------------: | ----------------: | ------------------------: |
-| SQLite     |       1,000 |     1,444 / 1,444 |     1,426 / 1,424 |     26.74 / 16.26 |      17.31 / 8.21 |     4,401,424 / 2,119,912 |
-| SQLite     |      10,000 |   14,044 / 14,044 |   14,026 / 14,024 |   161.92 / 116.96 |     79.15 / 39.39 |   45,578,584 / 21,341,480 |
-| SQLite     |      54,000 |   75,644 / 75,644 |   75,626 / 75,624 | 1893.83 / 1463.90 |  1291.27 / 695.49 | 281,976,592 / 132,120,840 |
-| SQLite     |     108,000 | 151,244 / 151,244 | 151,226 / 151,224 | 2795.14 / 2412.66 |  1155.21 / 538.77 | 585,324,864 / 286,641,984 |
-| PostgreSQL |       1,000 |     1,444 / 1,444 |     1,426 / 1,424 |     23.18 / 15.92 |      15.77 / 8.63 |     4,531,712 / 2,203,216 |
-| PostgreSQL |      10,000 |   14,044 / 14,044 |   14,026 / 14,024 |   201.45 / 137.56 |    132.91 / 72.57 |   46,458,848 / 23,207,704 |
-| PostgreSQL |      54,000 |   75,644 / 75,644 |   75,626 / 75,624 |   930.56 / 675.93 |   493.46 / 252.78 | 285,358,448 / 137,740,104 |
-| PostgreSQL |     108,000 | 151,244 / 151,244 | 151,226 / 151,224 | 1772.62 / 1309.01 |  1113.17 / 547.14 | 603,859,240 / 295,719,592 |
+| 引擎       | 成员关系数 |       冷 SQL 行数 |       热 SQL 行数 |   冷 HTTP p50，ms |  热 HTTP p50，ms |          热分配字节数 p50 |
+| ---------- | ---------: | ----------------: | ----------------: | ----------------: | ---------------: | ------------------------: |
+| SQLite     |      1,000 |     1,444 / 1,444 |     1,426 / 1,424 |     26.74 / 16.26 |     17.31 / 8.21 |     4,401,424 / 2,119,912 |
+| SQLite     |     10,000 |   14,044 / 14,044 |   14,026 / 14,024 |   161.92 / 116.96 |    79.15 / 39.39 |   45,578,584 / 21,341,480 |
+| SQLite     |     54,000 |   75,644 / 75,644 |   75,626 / 75,624 | 1893.83 / 1463.90 | 1291.27 / 695.49 | 281,976,592 / 132,120,840 |
+| SQLite     |    108,000 | 151,244 / 151,244 | 151,226 / 151,224 | 2795.14 / 2412.66 | 1155.21 / 538.77 | 585,324,864 / 286,641,984 |
+| PostgreSQL |      1,000 |     1,444 / 1,444 |     1,426 / 1,424 |     23.18 / 15.92 |     15.77 / 8.63 |     4,531,712 / 2,203,216 |
+| PostgreSQL |     10,000 |   14,044 / 14,044 |   14,026 / 14,024 |   201.45 / 137.56 |   132.91 / 72.57 |   46,458,848 / 23,207,704 |
+| PostgreSQL |     54,000 |   75,644 / 75,644 |   75,626 / 75,624 |   930.56 / 675.93 |  493.46 / 252.78 | 285,358,448 / 137,740,104 |
+| PostgreSQL |    108,000 | 151,244 / 151,244 | 151,226 / 151,224 | 1772.62 / 1309.01 | 1113.17 / 547.14 | 603,859,240 / 295,719,592 |
 
-At 54,000 memberships, the decoded response decreased from 17,640,115 to
-10,918 bytes on both engines. Warm gzip sizes were 486,024 / 692 bytes on
-SQLite and 486,015 / 692 on PostgreSQL. Warm HTTP p95 was 1,638.33 / 905.34 ms
-on SQLite and 631.64 / 275.60 ms on PostgreSQL. Recorded peak RSS for the
-paired test process was 621,492 KiB on SQLite and 494,108 KiB on PostgreSQL. Seven
-samples place both p95 and p99 at the maximum.
+在 54,000 个成员关系时，两种引擎上解码后的响应都从 17,640,115 字节降到了 10,918 字节。
+热请求的 gzip 大小在 SQLite 上为 486,024 / 692 字节，在 PostgreSQL 上为 486,015 / 692 字节。
+热 HTTP p95 在 SQLite 上为 1,638.33 / 905.34 ms，在 PostgreSQL 上为 631.64 / 275.60 ms。
+成对测试进程记录到的峰值 RSS 在 SQLite 上为 621,492 KiB，在 PostgreSQL 上为 494,108 KiB。
+只有七个样本，因此 p95 和 p99 都落在最大值上。
 
-At 108,000 memberships, SQLite used the inbound indexes on client traffic
-and membership rows, primary-key lookups on clients, and temporary B-trees
-for ordering. PostgreSQL used the traffic primary key for the ordered
-owner projection. Its sibling plan used a hash join with sequential scans
-and returned all 108,000 memberships. These plans match the membership-scale
-materialization recorded by the trace.
+在 108,000 个成员关系时，SQLite 对客户端流量和成员关系行使用了入站索引，
+对 clients 使用主键查找，并使用临时 B 树进行排序。PostgreSQL 在有序的所有者投影中
+使用了流量表的主键。它的同级查询计划使用哈希连接加顺序扫描，并返回了全部 108,000 个成员关系。
+这些查询计划与跟踪记录中成员关系规模的物化过程相吻合。

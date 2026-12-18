@@ -1,0 +1,97 @@
+---
+title: Juicity
+description: Set up a Juicity inbound in 3x-ui — a QUIC proxy protocol with UUID and password authentication, congestion control, share links and limits.
+icon: Gauge
+---
+
+**Juicity** is a proxy protocol built on **QUIC**: each client authenticates with a UUID and a
+password, and carries TCP streams and UDP packets over one QUIC connection. A 3x-ui Juicity
+inbound listens on **UDP** and always uses **TLS** with ALPN `h3`.
+
+<Callout type="info">
+  Xray-core does not implement Juicity: the panel serves the inbound itself. Each authenticated
+  client is forwarded into Xray through a loopback SOCKS inbound, so routing rules, outbounds and
+  per-client traffic accounting work as they do for any other inbound.
+</Callout>
+
+## Settings
+
+| Field | Stored as | Description |
+| --- | --- | --- |
+| **Port** | `port` | UDP port of the QUIC listener. |
+| **Security** | `streamSettings.security` | Must be `tls`. `none` and `reality` are refused on save. |
+| **TLS** | `streamSettings.tlsSettings` | Certificate, key and SNI. See [SSL certificates](/docs/config/ssl-certificates). The server always negotiates ALPN `h3`, whatever the ALPN list says. |
+| **Congestion Control** | `settings.congestionControl` | `bbr` (default), `cubic` or `new_reno`. Used by the server and written into the share link. The server has no CUBIC: with `cubic` the link keeps `cubic` while the server uses New Reno. |
+| — | `settings.log_level` | Minimum log level of this inbound. Not shown in the form; edit it in the inbound JSON if you need it. |
+
+The congestion control value is normalised on save: an empty value is stored as `bbr` and the
+legacy spelling `reno` as `new_reno`. Any other value is refused. An enabled inbound is also
+checked for a usable certificate and key.
+
+## Clients
+
+A Juicity client authenticates with its **UUID** (`settings.clients[].id`) and **Password**
+(`settings.clients[].password`). The **Email** (1–255 UTF-8 bytes) names the client in traffic
+statistics and `user` routing rules. Traffic quota (`totalGB`), expiry (`expiryTime`) and
+enable/disable apply as for other inbounds.
+
+## Set it up in the panel
+
+<Steps>
+
+<Step>
+### Add an inbound
+
+Open **Inbounds → Add**, choose protocol **Juicity** and pick a UDP port (e.g. `443`). Make sure
+the firewall lets UDP through on that port.
+</Step>
+
+<Step>
+### Configure TLS
+
+Give a certificate and key for the domain clients will connect to, and set the SNI to that domain.
+</Step>
+
+<Step>
+### Choose congestion control
+
+Keep `bbr` unless you have a reason to change it.
+</Step>
+
+<Step>
+### Add clients and export
+
+Each client needs an **Email**, a **UUID** and a **Password**. Copy the `juicity://` share link
+or QR code, or hand out the subscription.
+</Step>
+
+</Steps>
+
+## Share link format
+
+```text
+juicity://<uuid>:<password>@<host>:<port>?sni=<sni>&congestion_control=<cc>&allow_insecure=0#<remark>
+```
+
+`sni` comes from the TLS settings and is left out when empty. `allow_insecure=1` is written only
+when a [managed host](/docs/operations/multi-node#managed-hosts) allows an insecure certificate. ALPN and fingerprint are not written.
+
+Example:
+
+```text
+juicity://8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a:s3cret-pass@vpn.example.com:443?allow_insecure=0&congestion_control=bbr&sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+Juicity inbounds are **not** included in Clash/Mihomo subscriptions. Use the share link with a
+client that supports Juicity.
+
+## Limits
+
+- TLS only: there is no REALITY or plain Juicity.
+- An inbound with no clients does not open its port.
+- Local panel only: a Juicity inbound cannot be assigned to a remote node.
+- Inbound only — there is no Juicity outbound.
+- Not included in JSON subscriptions; raw links carry it.
+- The per-client IP limit (`limitIp`) does not apply, as with TUIC.

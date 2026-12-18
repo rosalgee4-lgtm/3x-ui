@@ -1,0 +1,147 @@
+---
+title: AnyTLS
+description: Set up an AnyTLS inbound in 3x-ui — TLS or REALITY security, the padding scheme, share links and the Clash/mihomo export.
+icon: Shuffle
+---
+
+**AnyTLS** is a proxy protocol that runs inside a TLS connection and pads its first packets
+according to a **padding scheme**, so the inner handshake does not show the packet-size
+pattern of TLS inside TLS. In 3x-ui an AnyTLS inbound listens on **TCP** and runs over
+**TLS** or **REALITY**.
+
+<Callout type="info">
+  Xray-core does not implement AnyTLS: the panel serves the inbound itself. Each authenticated
+  client is forwarded into Xray through a loopback SOCKS inbound, so routing rules, outbounds and
+  per-client traffic accounting work as they do for any other inbound.
+</Callout>
+
+## Settings
+
+| Field | Stored as | Description |
+| --- | --- | --- |
+| **Port** | `port` | TCP port the AnyTLS listener binds. |
+| **Security** | `streamSettings.security` | `tls` (default) or `reality`. Any other value is refused on save. |
+| **TLS** | `streamSettings.tlsSettings` | Certificate and key, SNI, ALPN and fingerprint — the same Security tab as other TLS inbounds. See [SSL certificates](/docs/config/ssl-certificates). |
+| **REALITY** | `streamSettings.realitySettings` | Target, server names, key pair and short IDs, set up as described in [REALITY](/docs/config/reality). |
+| **Padding Scheme** | `settings.paddingScheme` | One rule per line. Leave empty to use the protocol default (below). |
+| — | `settings.log_level` | Minimum log level of this inbound. Not shown in the form; edit it in the inbound JSON if you need it. |
+
+An enabled inbound is checked on save: the certificate, key or REALITY settings must be usable,
+or the panel refuses the save instead of stopping a working listener.
+
+### Padding scheme
+
+The scheme has a `stop=<count>` line, which sets how many packets are padded, and one line per
+packet number whose value is a comma-separated list of `min-max` byte ranges or `c` (a check
+point, as defined by the AnyTLS protocol). The server only validates the scheme and sends it to
+clients, which apply it. A scheme without a `stop` line, a range whose
+maximum is below its minimum or above 65535, or a scheme longer than 65535 bytes is rejected.
+Leaving the field empty uses the default:
+
+```text title="default padding scheme"
+stop=8
+0=30-30
+1=100-400
+2=400-500,c,500-1000,c,500-1000,c,500-1000,c,500-1000
+3=9-9,500-1000
+4=500-1000
+5=500-1000
+6=500-1000
+7=500-1000
+```
+
+## Clients
+
+An AnyTLS client is identified by its **Password** alone (`settings.clients[].password`). The
+**Email** (1–255 UTF-8 bytes) names the client in traffic statistics and `user` routing rules;
+the UUID (`id`) is stored but not used by the protocol. Traffic quota (`totalGB`), expiry
+(`expiryTime`) and enable/disable apply as for other inbounds.
+
+<Callout type="warn">
+  Two clients of one AnyTLS inbound cannot share a password — the save is refused, because the
+  server could not tell them apart.
+</Callout>
+
+## Set it up in the panel
+
+<Steps>
+
+<Step>
+### Add an inbound
+
+Open **Inbounds → Add**, choose protocol **AnyTLS** and pick a TCP port (e.g. `443`).
+</Step>
+
+<Step>
+### Choose security
+
+Select **TLS** and give a certificate and key whose name matches the SNI, or select **REALITY**
+and fill in its target and keys.
+</Step>
+
+<Step>
+### Add clients
+
+Each client needs an **Email** and a unique **Password**. The panel generates a random password
+for new clients.
+</Step>
+
+<Step>
+### Export
+
+Copy the client's `anytls://` share link or QR code, or hand out the subscription.
+</Step>
+
+</Steps>
+
+## Share link format
+
+```text
+anytls://<password>@<host>:<port>/?security=tls&sni=<sni>&alpn=<alpn>&fp=<fingerprint>&insecure=0#<remark>
+anytls://<password>@<host>:<port>/?security=reality&sni=<sni>&pbk=<public-key>&sid=<short-id>&fp=<fingerprint>&support-x25519mlkem768=true#<remark>
+```
+
+- **TLS**: `sni`, `alpn` and `fp` come from the TLS settings and are left out when empty.
+  `insecure=1` is written only when a [managed host](/docs/operations/multi-node#managed-hosts) allows an insecure certificate.
+- **REALITY**: `sni`, `pbk`, `sid` and `fp` come from the REALITY settings (`pqv` too when set).
+  `support-x25519mlkem768=true` is always added: the server drops a ClientHello without an
+  X25519MLKEM768 key share, so the client must offer one.
+
+Example:
+
+```text
+anytls://s3cret-pass@vpn.example.com:443/?fp=chrome&insecure=0&security=tls&sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+The Clash/Mihomo subscription includes AnyTLS **over TLS** as a `type: anytls` proxy:
+
+```yaml title="clash-anytls.yaml"
+proxies:
+  - name: "alice"
+    type: anytls
+    server: vpn.example.com
+    port: 443
+    password: s3cret-pass
+    udp: true
+    sni: vpn.example.com
+    client-fingerprint: chrome
+```
+
+When the certificate is pinned, the pin is written as `fingerprint`; an allowed insecure
+certificate becomes `skip-cert-verify: true`.
+
+<Callout type="warn">
+  No mihomo version supports AnyTLS over REALITY, so **REALITY inbounds are left out of Clash
+  subscriptions** (and out of the legacy Clash endpoint in every case). Use a sing-box-based client
+  with the `anytls://` link for REALITY.
+</Callout>
+
+## Limits
+
+- An inbound with no clients does not open its port.
+- Local panel only: an AnyTLS inbound cannot be assigned to a remote node.
+- Inbound only — there is no AnyTLS outbound.
+- Not included in JSON subscriptions; raw links and Clash/Mihomo (TLS only) carry it.
+- The per-client IP limit (`limitIp`) does not apply, as with TUIC.

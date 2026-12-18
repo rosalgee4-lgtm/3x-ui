@@ -251,7 +251,7 @@ fail2ban-client() {
 				t.Errorf("jail restarts = %q, want %q", got, tc.wantRestarts)
 			}
 			_, actionErr := os.Stat(filepath.Join(dir, "fail2ban", "action.d", "3x-ipl.conf"))
-			if tc.wantFailure && (actionErr == nil || !strings.Contains(string(out), "iptables and ip6tables")) {
+			if tc.wantFailure && (actionErr == nil || !strings.Contains(string(out), "iptables 和 ip6tables")) {
 				t.Errorf("setup without ban tools wrote the action (stat %v) or hid the reason: %s", actionErr, out)
 			}
 		})

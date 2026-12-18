@@ -1,12 +1,11 @@
-# PWA installability verification
+# PWA 可安装性验证
 
-This change adds a network-only PWA surface to the login and panel pages. It
-does not cache panel data, API responses, credentials, or WebSocket traffic.
+本次改动为登录页和面板页增加了一个仅走网络（network-only）的 PWA 层。它不会缓存
+面板数据、API 响应、凭据或 WebSocket 流量。
 
-## Local checks
+## 本地检查
 
-Run these commands from the repository root after installing the pinned Node
-and Go toolchains:
+安装好固定版本的 Node 和 Go 工具链之后，在仓库根目录运行以下命令：
 
 ```text
 cd frontend
@@ -20,7 +19,7 @@ go test ./...
 go build ./...
 ```
 
-The built binary must serve these paths beneath the configured `webBasePath`:
+构建出的二进制文件必须在所配置的 `webBasePath` 下提供以下路径：
 
 - `manifest.webmanifest`
 - `pwa-register.js`
@@ -32,26 +31,23 @@ The built binary must serve these paths beneath the configured `webBasePath`:
 - `icons/3x-ui-192.png`
 - `icons/3x-ui-512.png`
 
-The login and panel HTML must contain a manifest link and registration script
-whose URLs begin with the same runtime base path. The manifest must contain
-`display: "standalone"`, relative `start_url` and `scope`, and all six icon
-entries.
+登录页和面板页的 HTML 必须包含一个 manifest 链接和一个注册脚本，
+它们的 URL 都以相同的运行时基础路径开头。manifest 必须包含
+`display: "standalone"`、相对路径的 `start_url` 和 `scope`，以及全部六个图标条目。
 
-## Live rollout checks
+## 线上发布检查
 
-Before replacing a server binary, record the current x-ui binary checksum and
-create a timestamped copy of the binary and `/etc/x-ui/x-ui.db`. Restart only
-the `x-ui` service after the candidate is staged. Because x-ui manages Xray as
-a child process, the restart can briefly interrupt VPN connections.
+在替换服务器上的二进制文件之前，记录当前 x-ui 二进制文件的校验和，
+并为该二进制文件和 `/etc/x-ui/x-ui.db` 创建带时间戳的副本。候选版本就位后，只重启
+`x-ui` 服务。由于 x-ui 以子进程方式管理 Xray，重启可能会短暂中断 VPN 连接。
 
-After the restart, verify:
+重启之后，请验证：
 
-1. `x-ui` is active and its child Xray process is running.
-2. The existing panel URL serves HTML with the PWA manifest link.
-3. The manifest, registration script, worker, and all six icons return `200`.
-4. Login, authenticated API requests, panel navigation, logout, and the panel
-   WebSocket all work.
-5. At least one VPN client can complete a fresh connection cycle.
+1. `x-ui` 处于运行状态，其 Xray 子进程也在运行。
+2. 原有的面板 URL 返回的 HTML 中带有 PWA manifest 链接。
+3. manifest、注册脚本、worker 以及全部六个图标都返回 `200`。
+4. 登录、带认证的 API 请求、面板导航、退出登录以及面板 WebSocket 都工作正常。
+5. 至少有一个 VPN 客户端能够完成一次全新的连接过程。
 
-If any check fails, restore the exact binary backup, restart x-ui once, and
-repeat the checks against the original build.
+如果任何一项检查失败，请恢复完全相同的二进制备份，重启 x-ui 一次，
+然后针对原来的构建重复上述检查。

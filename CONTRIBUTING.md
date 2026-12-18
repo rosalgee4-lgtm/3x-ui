@@ -1,53 +1,53 @@
-# Contributing
+# 贡献指南
 
-Thanks for taking the time to contribute to 3x-ui. This guide gets a development panel running locally and explains the conventions the project follows so changes land cleanly.
+感谢你花时间为 3x-ui 做贡献。本指南帮助你在本地跑起一个开发用面板，并说明项目遵循的约定，让你的改动能够顺利合入。
 
-## Prerequisites
+## 前置条件
 
-- **Go 1.27+** (the version pinned in `go.mod`)
-- **Node.js 26** (the version pinned in `.nvmrc`) and npm 11+ (for the React frontend)
+- **Go 1.27+**（`go.mod` 中锁定的版本）
+- **Node.js 26**（`.nvmrc` 中锁定的版本）和 npm 11+（用于 React 前端）
 - **Git**
-- **A C compiler** — required by the CGo SQLite driver (`github.com/mattn/go-sqlite3`). Linux and macOS already ship one; for Windows see below.
+- **C 编译器** — CGo 版 SQLite 驱动（`github.com/mattn/go-sqlite3`）需要它。Linux 和 macOS 已自带；Windows 见下文。
 
-### Windows: MinGW-w64
+### Windows：MinGW-w64
 
-`go build` on Windows fails with `cgo: C compiler "gcc" not found` until a GCC toolchain is installed. Two options — pick whichever fits.
+在安装 GCC 工具链之前，Windows 上的 `go build` 会以 `cgo: C compiler "gcc" not found` 失败。有两种方式，任选其一。
 
-**Option A — standalone zip (fastest, no package manager)**
+**方式 A — 独立 zip 包（最快，无需包管理器）**
 
-1. Download the latest build from <https://github.com/niXman/mingw-builds-binaries/releases>. For most setups, pick a release named:
+1. 从 <https://github.com/niXman/mingw-builds-binaries/releases> 下载最新构建。大多数情况下，选择名称形如下面的发布包：
    ```
    x86_64-<version>-release-posix-seh-ucrt-rt_<n>-rev<m>.7z
    ```
-   (64-bit, POSIX threads, SEH exceptions, UCRT runtime — matches modern Windows defaults.)
-2. Extract it somewhere stable, e.g. `C:\mingw64\`.
-3. Add `C:\mingw64\bin` to the **Windows** `PATH` (System Properties → Environment Variables → Path → New).
-4. Open a fresh terminal and confirm:
+   （64 位、POSIX 线程、SEH 异常、UCRT 运行时——与现代 Windows 的默认设置一致。）
+2. 解压到一个固定的位置，例如 `C:\mingw64\`。
+3. 把 `C:\mingw64\bin` 加入 **Windows** 的 `PATH`（系统属性 → 环境变量 → Path → 新建）。
+4. 打开一个新终端并确认：
    ```powershell
    gcc --version
    ```
 
-**Option B — MSYS2 (when a Unix shell is also useful)**
+**方式 B — MSYS2（同时需要 Unix shell 时）**
 
-1. Install MSYS2 from <https://www.msys2.org/>.
-2. Open the **MSYS2 UCRT64** shell from the Start menu and update once:
+1. 从 <https://www.msys2.org/> 安装 MSYS2。
+2. 从开始菜单打开 **MSYS2 UCRT64** shell，先更新一次：
    ```bash
    pacman -Syu
    ```
-3. Install the UCRT64 toolchain:
+3. 安装 UCRT64 工具链：
    ```bash
    pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkg-config
    ```
-4. Add `C:\msys64\ucrt64\bin` to the Windows `PATH`.
-5. Verify with `gcc --version` in a fresh terminal.
+4. 把 `C:\msys64\ucrt64\bin` 加入 Windows 的 `PATH`。
+5. 在新终端中用 `gcc --version` 验证。
 
-After either path, `go build ./...` and `go run .` work normally.
+无论走哪条路，之后 `go build ./...` 和 `go run .` 都能正常工作。
 
-> **Why MinGW-w64 over MSVC:** `mattn/go-sqlite3` officially supports GCC, builds are faster on Windows, and the toolchain does not require a Visual Studio install. If Visual Studio Build Tools are already present that works too — just make sure `CC=cl` is **not** set in the environment.
+> **为什么选 MinGW-w64 而不是 MSVC：** `mattn/go-sqlite3` 官方支持 GCC，在 Windows 上构建更快，而且该工具链不需要安装 Visual Studio。如果已经装有 Visual Studio Build Tools，也可以用——只要确保环境中**没有**设置 `CC=cl`。
 
-Cross-building the Linux SQLite target from Windows (or vice versa) requires a separate cross-compiler and is out of scope here; build natively on the target OS.
+从 Windows 交叉编译 Linux 的 SQLite 目标（或反过来）需要单独的交叉编译器，不在本文范围内；请在目标操作系统上原生构建。
 
-## First-time setup
+## 首次设置
 
 ```bash
 git clone https://github.com/MHSanaei/3x-ui.git
@@ -65,7 +65,7 @@ npm run build
 cd ..
 ```
 
-`.env.example` ships with defaults that keep the database, logs, and xray binary inside the local `x-ui/` folder so nothing escapes the project directory:
+`.env.example` 自带的默认值会把数据库、日志和 xray 二进制文件都放在本地的 `x-ui/` 目录中，因此不会有任何东西跑出项目目录：
 
 ```
 XUI_DEBUG=true
@@ -76,19 +76,19 @@ XUI_INIT_WEB_BASE_PATH=/
 # XUI_PORT=8080
 ```
 
-Drop the xray binary (`xray-windows-amd64.exe` on Windows, `xray-linux-amd64` on Linux, etc.) plus the matching `geoip.dat` and `geosite.dat` files into `x-ui/`. The easiest source is a [released Xray-core build](https://github.com/XTLS/Xray-core/releases). On Windows, `wintun.dll` is also required for testing TUN inbounds.
+把 xray 二进制文件（Windows 上是 `xray-windows-amd64.exe`，Linux 上是 `xray-linux-amd64`，以此类推）以及配套的 `geoip.dat` 和 `geosite.dat` 文件放进 `x-ui/`。最简单的来源是 [Xray-core 的发布版构建](https://github.com/XTLS/Xray-core/releases)。在 Windows 上，测试 TUN 入站还需要 `wintun.dll`。
 
-## Running
+## 运行
 
 ```bash
 go run .
 ```
 
-Open [http://localhost:2053](http://localhost:2053) and log in with the username and password the first start prints to the terminal (`No panel user existed, so one was generated…`). Lost them? Set new ones with `go run . setting -username <user> -password <pass>`.
+打开 [http://localhost:2053](http://localhost:2053)，用首次启动时打印到终端的用户名和密码登录（`No panel user existed, so one was generated…`）。忘记了？用 `go run . setting -username <user> -password <pass>` 设置新的。
 
-### Inside VS Code
+### 在 VS Code 中
 
-The repo checks in two VS Code launch profiles in `.vscode/launch.json`: **Run 3x-ui (Debug)** for the default SQLite setup, and **Run 3x-ui (Postgres)** which points `XUI_DB_TYPE`/`XUI_DB_DSN` at a local PostgreSQL. The Postgres profile also prepends the PostgreSQL `bin` to `PATH` so the panel can find `pg_dump`/`pg_restore` (the `postgresql-client` tools used for DB backup/restore) — adjust the DSN and that path to your machine:
+仓库在 `.vscode/launch.json` 中提交了两个 VS Code 启动配置：**Run 3x-ui (Debug)** 用于默认的 SQLite 环境，**Run 3x-ui (Postgres)** 则把 `XUI_DB_TYPE`/`XUI_DB_DSN` 指向本地的 PostgreSQL。Postgres 配置还会把 PostgreSQL 的 `bin` 加到 `PATH` 前面，以便面板找到 `pg_dump`/`pg_restore`（数据库备份/恢复所用的 `postgresql-client` 工具）——请按你的机器调整 DSN 和该路径：
 
 ```jsonc
 {
@@ -131,148 +131,153 @@ The repo checks in two VS Code launch profiles in `.vscode/launch.json`: **Run 3
 }
 ```
 
-## Working on the frontend
+## 前端开发
 
-The panel UI is a **React 19 + Ant Design 6 + TypeScript** app under `frontend/`, built with Vite 8. The sections below cover the architecture, the conventions, and the two dev workflows.
+面板 UI 是位于 `frontend/` 下的 **React 19 + Ant Design 6 + TypeScript** 应用，用 Vite 8 构建。下面各节介绍其架构、约定和两种开发工作流。
 
-### Architecture
+### 架构
 
-The frontend ships **three Vite bundles**, each emitted into `internal/web/dist/` and embedded into the Go binary at compile time via `embed.FS`:
+前端产出**三个 Vite bundle**，每个都输出到 `internal/web/dist/`，并在编译时通过 `embed.FS` 嵌入 Go 二进制文件：
 
-- **`index.html`** — the admin panel, a **single-page app**. `src/main.tsx` mounts a `react-router` `createBrowserRouter` (see `src/routes.tsx`) under the `/panel` basename; every route (`/panel`, `/panel/inbounds`, `/panel/clients`, `/panel/groups`, `/panel/nodes`, `/panel/settings`, `/panel/xray`, `/panel/api-docs`) is lazy-loaded inside a shared `PanelLayout` (sidebar + header + `<Outlet>`).
-- **`login.html`** — the login + 2FA screen (`src/entries/login.tsx`), a standalone bundle.
-- **`subpage.html`** — the public subscription viewer (`src/entries/subpage.tsx`), a standalone bundle.
+- **`index.html`** — 管理面板，一个**单页应用**。`src/main.tsx` 在 `/panel` basename 下挂载 `react-router` 的 `createBrowserRouter`（见 `src/routes.tsx`）；每个路由（`/panel`、`/panel/inbounds`、`/panel/clients`、`/panel/groups`、`/panel/nodes`、`/panel/settings`、`/panel/xray`、`/panel/api-docs`）都在共享的 `PanelLayout`（侧边栏 + 顶栏 + `<Outlet>`）中懒加载。
+- **`login.html`** — 登录 + 2FA 页面（`src/entries/login.tsx`），一个独立 bundle。
+- **`subpage.html`** — 公开的订阅查看页（`src/entries/subpage.tsx`），一个独立 bundle。
 
-Panel navigation happens client-side through React Router, and per-route code is lazy-split so the initial panel load stays small. `login` and `subpage` stay separate documents because they are reached without an authenticated panel session.
+面板内导航在客户端通过 React Router 完成，各路由的代码按需拆分，因此面板首次加载保持较小。`login` 和 `subpage` 仍是独立文档，因为访问它们时还没有经过认证的面板会话。
 
-### State and data flow
+### 状态与数据流
 
-- **Server state via TanStack Query.** API reads go through `@tanstack/react-query` (`QueryProvider` in `src/main.tsx`, keys in `src/api/queryKeys.ts`); responses are cached and invalidated on mutation rather than blindly re-fetched, and WebSocket pushes feed back into the cache via `src/api/websocketBridge.ts`.
-- **Local UI state stays in the page** (`useState`); shared concerns go through contexts and hooks in `src/hooks/` (`useTheme`, `useWebSocket`, `useClients`, `useDatepicker`, …). Prefer extending an existing hook over introducing a new global.
-- **Zod is the single source of truth.** Schemas in `src/schemas/` define the xray config model; every API response is parsed through them, every form field validates against them, and TypeScript types are inferred with `z.infer` — never hand-written. Go-side types are mirrored into `src/generated/` by `npm run gen:zod` (do not hand-edit that folder).
-- **xray domain logic** — link generation, protocol defaults, form ⇄ wire adapters — lives as pure functions in `src/lib/xray/`. `src/models/` keeps only thin legacy types still being migrated onto schemas.
-- **HTTP** goes through `HttpUtil` in `src/utils/index.ts`, a thin `fetch` wrapper that handles CSRF, response toasts, and a `silent: true` opt-out for bulk operations that would otherwise spam toasts. The `fetch` setup itself (base path, CSRF, 401/403 handling) lives in `src/api/http-init.ts`.
+- **服务端状态走 TanStack Query。** API 读取经过 `@tanstack/react-query`（`src/main.tsx` 中的 `QueryProvider`，键在 `src/api/queryKeys.ts`）；响应会被缓存，并在 mutation 时失效，而不是盲目地重新请求；WebSocket 推送通过 `src/api/websocketBridge.ts` 回写到缓存。
+- **本地 UI 状态留在页面里**（`useState`）；共享关注点通过 `src/hooks/` 中的 context 和 hook（`useTheme`、`useWebSocket`、`useClients`、`useDatepicker` 等）处理。优先扩展已有的 hook，而不是引入新的全局状态。
+- **Zod 是唯一可信来源。** `src/schemas/` 中的 schema 定义了 xray 配置模型；每个 API 响应都经过它们解析，每个表单字段都按它们校验，TypeScript 类型用 `z.infer` 推导——绝不手写。Go 侧类型由 `npm run gen:zod` 镜像到 `src/generated/`（不要手工编辑该目录）。
+- **xray 领域逻辑**——链接生成、协议默认值、表单 ⇄ 线格式适配器——以纯函数形式放在 `src/lib/xray/`。`src/models/` 只保留仍在向 schema 迁移的少量旧类型。
+- **HTTP** 经过 `src/utils/index.ts` 中的 `HttpUtil`，它是对 `fetch` 的薄封装，负责 CSRF、响应提示，以及为批量操作提供 `silent: true` 选项，避免刷屏式的提示。`fetch` 本身的设置（base path、CSRF、401/403 处理）位于 `src/api/http-init.ts`。
 
 ### i18n
 
-Locale strings live in `internal/web/translation/<locale>.json`, **not** under `frontend/`. The Go binary embeds the same JSON and serves it to both backend templates and `react-i18next` (initialized in `src/i18n/react.ts`). When a new English key is added it must also land in **every** non-English locale — missing keys do not break the build, they just render the raw key in the UI.
+语言字符串位于 `internal/web/translation/<locale>.json`，**不在** `frontend/` 下。Go 二进制文件嵌入同一份 JSON，同时提供给后端模板和 `react-i18next`（在 `src/i18n/react.ts` 中初始化）。新增英文键时，它也必须加入**每一个**非英文语言文件——缺失的键不会导致构建失败，只会在 UI 中显示原始键名。
 
-### Dev workflows
+### 开发工作流
 
-| Goal | Command |
+| 目标 | 命令 |
 |------|---------|
-| Iterate on UI changes with HMR | `cd frontend && npm run dev` (Vite on `:5173`, proxies `/panel/*` and the WebSocket to the Go panel on `:2053`). Start the Go panel first. |
-| Verify what end users actually see | `cd frontend && npm run build`, then `go run .`. The Go binary serves the built bundle — embedded in release mode, off disk in debug mode. |
-| Develop/preview a reusable component in isolation | `cd frontend && npm run storybook` (Storybook workbench + autodocs on `:6006`). |
+| 借助 HMR 迭代 UI 改动 | `cd frontend && npm run dev`（Vite 监听 `:5173`，把 `/panel/*` 和 WebSocket 代理到 `:2053` 上的 Go 面板）。先启动 Go 面板。 |
+| 验证最终用户实际看到的内容 | `cd frontend && npm run build`，然后 `go run .`。Go 二进制文件提供构建好的 bundle——发布模式下来自嵌入文件，调试模式下从磁盘读取。 |
+| 单独开发/预览可复用组件 | `cd frontend && npm run storybook`（Storybook 工作台 + autodocs，监听 `:6006`）。 |
 
-The Vite dev proxy serves the admin SPA for any `/panel/*` URL — `bypassMigratedRoute` in `vite.config.js` rewrites those requests to `index.html` and lets React Router take over — while forwarding `/panel/api/*`, `/panel/api/setting/*`, `/panel/api/xray/*`, and the WebSocket to the Go panel. Because routing is now client-side, new panel routes need no proxy or allowlist changes.
+Vite 开发代理对任何 `/panel/*` URL 都提供管理 SPA——`vite.config.js` 中的 `bypassMigratedRoute` 把这些请求改写为 `index.html`，交由 React Router 接管——同时把 `/panel/api/*`、`/panel/api/setting/*`、`/panel/api/xray/*` 和 WebSocket 转发给 Go 面板。由于路由现在在客户端完成，新的面板路由无需修改代理或允许列表。
 
-> **`XUI_DEBUG=true` gotcha** — in debug mode the panel serves HTML from the embedded FS (frozen at the last `go build` / `go run`) but JS/CSS off disk. Re-running `npm run build` without restarting Go leaves the embedded HTML pointing at the *old* hashed asset names, producing a blank page with 404s in the console. Always restart `go run .` after a frontend rebuild.
+> **`XUI_DEBUG=true` 陷阱** — 在调试模式下，面板从嵌入式 FS（冻结于最近一次 `go build` / `go run`）提供 HTML，但从磁盘提供 JS/CSS。重新运行 `npm run build` 而不重启 Go，会让嵌入的 HTML 仍指向*旧的*带哈希的资源文件名，结果是空白页面，控制台里满是 404。前端重新构建后务必重启 `go run .`。
 
-### Adding a new page
+### 添加新页面
 
-Most new screens are **admin-panel routes** and need no new HTML or Vite entry:
+大多数新界面都是**管理面板路由**，不需要新的 HTML 或 Vite 入口：
 
-1. Create the page component under `src/pages/<page>/<Page>.tsx` (kebab-case folder, PascalCase component).
-2. Register it in `src/routes.tsx` under the `/panel` tree (lazy-import it like the others).
-3. Add a sidebar link in `src/layouts/AppSidebar.tsx` if it should be reachable from the nav.
+1. 在 `src/pages/<page>/<Page>.tsx` 下创建页面组件（kebab-case 目录名，PascalCase 组件名）。
+2. 在 `src/routes.tsx` 的 `/panel` 树下注册它（像其他页面一样懒加载导入）。
+3. 如果需要从导航访问，在 `src/layouts/AppSidebar.tsx` 中加一个侧边栏链接。
 
-Only a genuinely **standalone bundle** (like `login` or `subpage`, reachable without the panel shell) needs the full entry treatment: add `frontend/<page>.html`, a `src/entries/<page>.tsx` bootstrap, register it in `rollupOptions.input` inside `vite.config.js`, and wire a Go controller route that calls `serveDistPage(c, "<page>.html")` to serve the embedded HTML in production.
+只有真正的**独立 bundle**（如 `login` 或 `subpage`，无需面板外壳即可访问）才需要完整的入口处理：添加 `frontend/<page>.html` 和 `src/entries/<page>.tsx` 启动文件，在 `vite.config.js` 的 `rollupOptions.input` 中注册，并接上一个调用 `serveDistPage(c, "<page>.html")` 的 Go controller 路由，以便在生产环境中提供嵌入的 HTML。
 
-### Conventions
+### 约定
 
-- **TypeScript strict mode** — all new code in `.ts` / `.tsx`. Run `npm run typecheck` (`tsc --noEmit`) before pushing. The path alias `@/*` resolves to `src/*`.
-- **Ant Design 6** is the only UI kit — no Tailwind, no shadcn. A previous attempt to migrate was rolled back. Small, targeted UX tweaks beat sweeping rewrites; raise broader visual changes for discussion before implementing.
-- **Function components + hooks** everywhere. No class components.
-- **Comments in committed Go/TS/TSX: 2 lines MAX per comment block**, spent on the *why* a name cannot hold — an invariant, an issue number, a non-obvious constraint. Names should carry the meaning; rename rather than annotate. Compiler and tool directives (`//go:build`, `//go:generate`, `//nolint:`) are exempt, and HTML `<!-- ... -->` is fine for template structure.
-- **Persian and Arabic users are first-class.** When writing Persian text in toasts or labels, isolate code identifiers on their own lines so RTL reading flows. The panel and login use the standard layout for every language. The subscription page sets its own direction, and the Jalali date picker keeps its RTL support.
-- **Schemas over `any`.** New config shapes go in `src/schemas/`; oxlint's `typescript/no-explicit-any` is an error and production schemas use no `.loose()`. Validate form fields with `rules={{ validate: rhfZodValidate(Schema.shape.field) }}` rather than inline `z.string()` in rules.
-- **Document new endpoints.** Every new `g.POST`/`g.GET` in `internal/web/controller/` needs a matching entry in `src/pages/api-docs/endpoints.ts` — it drives both the in-panel API docs and the generated OpenAPI/Zod (`npm run gen:api` / `gen:zod`).
-- **Do not break link generation.** The panel shows the share links the subscription generator in `internal/sub/` renders (`/panel/api/clients/subLinks/:subId`, `/panel/api/clients/links/:email`, `/panel/api/inbounds/allLinks`); `src/lib/xray/inbound-link.ts` only builds the WireGuard and AmneziaWG peer links and configs of the inbounds page. Pasted links are imported on the server only, by `internal/util/link/` (`/panel/api/xray/parseOutboundLink`), whose `testdata/import/` fixtures the outbound form tests read too. Run `npm run test` after any change to URL generation, defaults, or TLS/Reality handling, regenerate snapshots (`npx vitest run -u`) only for intentional changes, and exercise the **inbounds page** and the **clients page** after a link change.
-- **Vite is pinned to an exact version** (no `^`) in `frontend/package.json` — read the live version there rather than trusting a number quoted here — so local, CI, and release builds resolve identically. Bump it deliberately and verify both `npm run dev` and `npm run build` afterward.
-- **Reusable components are documented in Storybook.** When you add or change a component in `frontend/src/components/`, add or update its co-located `<Component>.stories.tsx` (`tags: ['autodocs']`), documenting props via `argTypes` / `parameters.docs` string metadata rather than JSDoc. CI compile-checks every story via `npm run build-storybook` and runs each story as a headless-browser test via `@storybook/addon-vitest` (`npm run test`, needs `npx playwright install chromium`); run `npm run storybook` to preview locally.
+- **TypeScript 严格模式** — 所有新代码都用 `.ts` / `.tsx`。推送前运行 `npm run typecheck`（`tsc --noEmit`）。路径别名 `@/*` 解析为 `src/*`。
+- **Ant Design 6** 是唯一的 UI 组件库——不用 Tailwind，不用 shadcn。之前的迁移尝试已被回滚。小而有针对性的 UX 调整胜过大范围重写；更广泛的视觉改动请先提出讨论再实施。
+- 一律使用**函数组件 + hooks**。不用类组件。
+- **已提交的 Go/TS/TSX 代码中的注释：每个注释块最多 2 行**，用在名字无法承载的*为什么*上——一个不变量、一个 issue 编号、一个不明显的约束。命名应当承载含义；宁可改名也不要加注解。编译器和工具指令（`//go:build`、`//go:generate`、`//nolint:`）豁免，HTML `<!-- ... -->` 用于模板结构没有问题。
+- **波斯语和阿拉伯语用户是一等公民。** 在提示或标签中写波斯语文本时，把代码标识符单独放在一行，使 RTL 阅读顺畅。面板和登录页对所有语言都使用标准布局。订阅页自行设置文字方向，Jalali 日期选择器保留其 RTL 支持。
+- **用 schema，不用 `any`。** 新的配置结构放进 `src/schemas/`；oxlint 的 `typescript/no-explicit-any` 是错误级别，生产 schema 不使用 `.loose()`。用 `rules={{ validate: rhfZodValidate(Schema.shape.field) }}` 校验表单字段，而不是在 rules 中内联 `z.string()`。
+- **为新端点写文档。** `internal/web/controller/` 中每个新的 `g.POST`/`g.GET` 都需要在 `src/pages/api-docs/endpoints.ts` 中有对应条目——它同时驱动面板内的 API 文档和生成的 OpenAPI/Zod（`npm run gen:api` / `gen:zod`）。
+- **不要破坏链接生成。** 面板显示的是 `internal/sub/` 中订阅生成器渲染的分享链接（`/panel/api/clients/subLinks/:subId`、`/panel/api/clients/links/:email`、`/panel/api/inbounds/allLinks`）；`src/lib/xray/inbound-link.ts` 只为入站页面构建 WireGuard 和 AmneziaWG 的对端链接与配置。粘贴的链接只在服务器端由 `internal/util/link/`（`/panel/api/xray/parseOutboundLink`）导入，出站表单的测试也会读取它的 `testdata/import/` fixtures。任何对 URL 生成、默认值或 TLS/Reality 处理的改动之后，运行 `npm run test`；只在有意改变时才重新生成快照（`npx vitest run -u`）；链接改动后要实际操作一遍**入站页面**和**客户端页面**。
+- **Vite 锁定为精确版本**（不带 `^`），见 `frontend/package.json`——以那里的实际版本为准，不要相信这里引用的数字——这样本地、CI 和发布构建解析出的版本完全一致。升级要慎重，之后同时验证 `npm run dev` 和 `npm run build`。
+- **可复用组件在 Storybook 中记录文档。** 在 `frontend/src/components/` 中添加或修改组件时，添加或更新与它同目录的 `<Component>.stories.tsx`（`tags: ['autodocs']`），通过 `argTypes` / `parameters.docs` 字符串元数据而不是 JSDoc 记录 props。CI 通过 `npm run build-storybook` 编译检查每个 story，并通过 `@storybook/addon-vitest` 把每个 story 作为无头浏览器测试运行（`npm run test`，需要 `npx playwright install chromium`）；本地预览运行 `npm run storybook`。
 
-### Project layout
+### 前端目录结构
 
 ```
 frontend/
-├── index.html             — admin panel SPA entry
-├── login.html             — login + 2FA entry
-├── subpage.html           — public subscription viewer entry
+├── index.html             — 管理面板 SPA 入口
+├── login.html             — 登录 + 2FA 入口
+├── subpage.html           — 公开订阅查看页入口
 ├── tsconfig.json          — strict, jsx: "react-jsx", paths "@/*" → "src/*"
-├── .oxlintrc.json         — oxlint config (typescript + react-hooks + jsx-a11y)
-├── tools/oxlint/          — input-number-guard.mjs (#6121/#6127 guard as a JS plugin)
+├── .oxlintrc.json         — oxlint 配置（typescript + react-hooks + jsx-a11y）
+├── tools/oxlint/          — input-number-guard.mjs（以 JS 插件实现的 #6121/#6127 防护）
 ├── vite.config.js
 ├── vitest.config.ts
-├── scripts/               — build-openapi.mjs (endpoints.ts → openapi.json)
+├── scripts/               — build-openapi.mjs（endpoints.ts → openapi.json）
 └── src/
-    ├── main.tsx           — admin SPA bootstrap (router + providers)
-    ├── routes.tsx         — react-router routes mounted under /panel
-    ├── entries/           — bootstrap for the standalone bundles (login, subpage)
+    ├── main.tsx           — 管理 SPA 启动（路由器 + providers）
+    ├── routes.tsx         — 挂在 /panel 下的 react-router 路由
+    ├── entries/           — 独立 bundle（login、subpage）的启动文件
     ├── layouts/           — PanelLayout + AppSidebar
-    ├── pages/             — one folder per route (index, inbounds, clients, groups, nodes, settings, xray, api-docs) plus login, sub
-    ├── components/        — cross-page React components
-    ├── hooks/             — reusable hooks (useTheme, useWebSocket, useClients, useDatepicker, …)
-    ├── api/               — fetch client + CSRF handling, TanStack Query provider/keys, WebSocket client
-    ├── i18n/              — react-i18next bootstrap (JSON lives in internal/web/translation/)
-    ├── lib/xray/          — pure xray logic: link generation, defaults, form ⇄ wire adapters
-    ├── schemas/           — Zod source of truth for the xray config model
-    ├── generated/         — code-generated Zod + TS types from Go (do not hand-edit)
-    ├── models/            — thin legacy types still being migrated
-    ├── styles/            — shared CSS (page-cards, …)
-    ├── test/              — Vitest specs + golden fixtures
-    └── utils/             — HttpUtil, ClipboardManager, SizeFormatter, …
+    ├── pages/             — 每个路由一个目录（index、inbounds、clients、groups、nodes、settings、xray、api-docs），另有 login、sub
+    ├── components/        — 跨页面的 React 组件
+    ├── hooks/             — 可复用的 hooks（useTheme、useWebSocket、useClients、useDatepicker 等）
+    ├── api/               — fetch 客户端 + CSRF 处理、TanStack Query provider/键、WebSocket 客户端
+    ├── i18n/              — react-i18next 启动（JSON 位于 internal/web/translation/）
+    ├── lib/xray/          — 纯 xray 逻辑：链接生成、默认值、表单 ⇄ 线格式适配器
+    ├── schemas/           — xray 配置模型的 Zod 唯一可信来源
+    ├── generated/         — 由 Go 代码生成的 Zod + TS 类型（不要手工编辑）
+    ├── models/            — 仍在迁移中的少量旧类型
+    ├── styles/            — 共享 CSS（page-cards 等）
+    ├── test/              — Vitest 测试 + golden fixtures
+    └── utils/             — HttpUtil、ClipboardManager、SizeFormatter 等
 ```
 
-For deeper notes on the frontend toolchain see [`frontend/README.md`](frontend/README.md).
+关于前端工具链的更多说明，见 [`frontend/README.md`](frontend/README.md)。
 
-## Project layout
+## 项目结构
 
-| Path | Contents |
+| 路径 | 内容 |
 |------|----------|
-| `main.go` | Process entry point, CLI subcommands, signal handling |
-| `internal/web/` | Gin HTTP server, controllers, services, embedded frontend assets |
-| `frontend/` | React + Ant Design 6 + TypeScript source for the panel UI |
-| `internal/database/` | GORM models, migrations, seeders (SQLite / PostgreSQL) |
-| `internal/xray/` | Xray-core process lifecycle and gRPC API client |
-| `internal/sub/` | Subscription endpoints (raw, JSON, Clash) |
-| `internal/config/` | Environment-variable helpers, paths, defaults |
-| `x-ui/` | **Runtime data** — db, logs, xray binary, geo files (gitignored) |
+| `main.go` | 进程入口、CLI 子命令、信号处理 |
+| `internal/web/` | Gin HTTP 服务器、controller、service、嵌入的前端资源 |
+| `frontend/` | 面板 UI 的 React + Ant Design 6 + TypeScript 源码 |
+| `internal/database/` | GORM 模型、迁移、种子数据（SQLite / PostgreSQL） |
+| `internal/xray/` | Xray-core 进程生命周期和 gRPC API 客户端 |
+| `internal/tuic/` | TUIC v5 入站，以及所有原生中继入站共用的管理器、中继闸门和回环 SOCKS 桥 |
+| `internal/relaysrv/` | 原生中继驱动的公共基础（用户表、会话吊销、流量计数、TLS/REALITY） |
+| `internal/anytls/`、`internal/naive/`、`internal/juicity/`、`internal/snell/` | 面板自行提供服务的 AnyTLS、NaiveProxy、Juicity、Snell v4/v5 入站（仅限本地面板） |
+| `internal/sub/` | 订阅端点（raw、JSON、Clash） |
+| `internal/config/` | 环境变量辅助函数、路径、默认值 |
+| `x-ui/` | **运行时数据** — 数据库、日志、xray 二进制文件、geo 文件（已被 gitignore） |
 
-## Testing
+## 测试
 
-Tests live next to the code (`foo.go` ↔ `foo_test.go`); frontend specs and golden fixtures live in `frontend/src/test/`.
+测试与代码放在一起（`foo.go` ↔ `foo_test.go`）；前端测试和 golden fixtures 位于 `frontend/src/test/`。
 
-### Test first, and only tests that can fail
+### 测试先行，且只写会失败的测试
 
-- **Red → green → refactor.** Write the test before the code. For a bug, the test reproduces the report; for a feature, it covers the first behaviour. Watch it fail, write the code that makes it pass, then refactor with the suite green.
-- **Every test catches a named failure.** Don't test getters, constants or renames. Don't restate the implementation, mock the unit under test, write assertions too weak to fail, or regenerate snapshots to match whatever the code now outputs.
-- **Fix the root cause the right way**, even when that takes more code. A small patch that hides the symptom is not a fix.
+- **红 → 绿 → 重构。** 先写测试再写代码。对于 bug，测试复现所报告的问题；对于功能，测试覆盖第一个行为。看着它失败，写出让它通过的代码，然后在测试套件保持绿色的情况下重构。
+- **每个测试都捕获一种有名有姓的失败。** 不要测试 getter、常量或重命名。不要复述实现、mock 被测单元、写弱到无法失败的断言，或重新生成快照去匹配代码当前的输出。
+- **用正确的方式修复根本原因**，即使这需要更多代码。掩盖症状的小补丁不是修复。
 
-### Go conventions
+### Go 约定
 
-- **Stdlib `testing` only** — no testify. Table-driven with `t.Run` subtests and `t.Helper()` on helpers.
-- **Assert the contract, not internals.** Pin the exact value / typed error / emitted string — not `err != nil` or `len > 0`. A test that still passes when the behavior is broken is worse than no test.
-- **Real dependencies over mocks.** Get a throwaway DB with `dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))` from `internal/database/dbtest`: it copies a once-migrated template (migrating from scratch per test is ~7x slower, worst under `-race`) and closes the DB before `t.TempDir` cleanup (Windows-safe). Keep `database.InitDB` for reopening an existing file or migrating a hand-built legacy DB. Use `httptest` servers for HTTP. The `internal/sub` suite's `initSubDB(t)` is the template.
+- **只用标准库 `testing`** — 不用 testify。表驱动，使用 `t.Run` 子测试，辅助函数上加 `t.Helper()`。
+- **断言契约，而不是内部实现。** 锁定精确的值 / 类型化错误 / 输出的字符串——而不是 `err != nil` 或 `len > 0`。行为已经坏掉却仍能通过的测试比没有测试更糟。
+- **真实依赖优先于 mock。** 用 `internal/database/dbtest` 中的 `dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))` 获取一次性数据库：它复制一个已迁移过一次的模板（每个测试从零迁移要慢约 7 倍，在 `-race` 下最严重），并在 `t.TempDir` 清理之前关闭数据库（对 Windows 安全）。重新打开已有文件或迁移手工构造的旧版数据库时，仍用 `database.InitDB`。HTTP 用 `httptest` 服务器。`internal/sub` 测试套件的 `initSubDB(t)` 是范本。
 
-### Running
+### 运行测试
 
-| Goal | Command |
+| 目标 | 命令 |
 |------|---------|
-| Standard run | `go test ./...` |
-| Hygiene — data races + order-dependence | `go test -race -shuffle=on -count=1 ./...` (`-race` needs the C compiler from Prerequisites) |
-| Coverage gaps | `go test -coverprofile=cov.out ./<pkg>/... && go tool cover -func=cov.out` |
-| Fuzz a parser briefly | `go test -run '^$' -fuzz 'FuzzName$' -fuzztime=30s ./<pkg>/...` |
+| 标准运行 | `go test ./...` |
+| 健康检查——数据竞争 + 顺序依赖 | `go test -race -shuffle=on -count=1 ./...`（`-race` 需要前置条件中的 C 编译器） |
+| 覆盖率缺口 | `go test -coverprofile=cov.out ./<pkg>/... && go tool cover -func=cov.out` |
+| 对解析器做简短模糊测试 | `go test -run '^$' -fuzz 'FuzzName$' -fuzztime=30s ./<pkg>/...` |
 
-Frontend: `cd frontend && npm run test` (vitest), or `npm run test -- --coverage`.
+前端：`cd frontend && npm run test`（vitest），或 `npm run test -- --coverage`。
 
-### Property and fuzz tests
+原生中继入站（AnyTLS、NaiveProxy、Juicity、Snell）的包内测试把流量中继到 `internal/relaysrv/relaytest` 提供的 SOCKS5 替身。与真实客户端的互通检查默认跳过，需要先构建探针并设置环境变量：`XUI_RELAY_INTEROP_CLIENT`（mihomo，`tools/relayinterop`，覆盖 Snell 和 AnyTLS）和 `XUI_JUICITY_INTEROP_CLIENT`（Juicity 参考客户端，`tools/juicityinterop`）。两个探针都是独立的 Go 模块，具体命令见 `tools/relayinterop/README.md` 和 `tools/juicityinterop/README.md`。CI 不设置这两个变量，所以 `go test ./...` 全绿并不代表它们跑过。
 
-Input-heavy or pure logic (link builders, parsers, decoders) is also covered by **property tests** (`pgregory.net/rapid`) and **native fuzz targets** (`go test -fuzz`). A fuzz target's **seed corpus** (its inline `f.Add` cases plus any `testdata/fuzz` entries) runs as ordinary subtests under a plain `go test` — no `-fuzz` flag needed — so CI's normal test job exercises the seeds; the time-boxed *fuzzing* exploration (`-fuzz=...`) runs separately as the `fuzz-smoke` job.
+### 属性测试与模糊测试
 
-### Mutation testing (optional, manual)
+输入密集或纯逻辑的代码（链接构建器、解析器、解码器）还由**属性测试**（`pgregory.net/rapid`）和**原生模糊测试目标**（`go test -fuzz`）覆盖。模糊测试目标的**种子语料**（其内联的 `f.Add` 用例加上 `testdata/fuzz` 中的条目）在普通的 `go test` 下作为普通子测试运行——不需要 `-fuzz` 标志——因此 CI 的常规测试任务会执行这些种子；限时的*模糊*探索（`-fuzz=...`）作为 `fuzz-smoke` 任务单独运行。
 
-[gremlins](https://github.com/go-gremlins/gremlins) checks whether tests actually fail when the code is mutated — a surviving (`LIVED`) mutant means a weak test. It is **slow**, so run it **scoped per package**, never repo-wide or per-commit:
+### 变异测试（可选，手动）
+
+[gremlins](https://github.com/go-gremlins/gremlins) 检查代码被变异时测试是否真的会失败——存活（`LIVED`）的变异体意味着测试太弱。它**很慢**，所以要**按包限定范围**运行，绝不对整个仓库或每次提交运行：
 
 ```bash
 go install github.com/go-gremlins/gremlins/cmd/gremlins@latest
@@ -280,47 +285,49 @@ gremlins unleash ./internal/sub/
 gremlins unleash -E 'server\.go|xray\.go|inbound\.go|client_bulk\.go|inbound_traffic\.go|.*_postgres_test\.go' ./internal/web/service/
 ```
 
-Treat each survivor as one of: a weak test (strengthen it), dead code (remove it), or an equivalent mutant (unkillable — leave it). Don't write a test purely to kill a mutant if it doesn't reflect real behavior.
+把每个存活的变异体归入以下之一：弱测试（加强它）、死代码（删除它）或等价变异体（杀不死——保留）。如果某个测试不反映真实行为，不要仅仅为了杀死变异体而写它。
 
-CI runs this for you nightly (and on demand) via `.github/workflows/mutation.yml` — scoped per package, results uploaded as artifacts. It is **informational**, not a gate (no thresholds), so check the reports when hardening a suite rather than waiting for a red build.
+CI 每晚（以及按需）通过 `.github/workflows/mutation.yml` 替你运行它——按包限定范围，结果作为 artifacts 上传。它只是**参考信息**，不是关卡（没有阈值），所以在加强某个测试套件时去查看报告，而不是等着构建变红。
 
 ### CI
 
-`.github/workflows/ci.yml` runs per PR: `go-test` (with `-shuffle -count=1`), a `race` job (`-race -shuffle -count=1`), a `fuzz-smoke` job on the critical parsers, and the frontend `typecheck`/`lint`/`format:check`/`test`/`build`/`build-storybook`. Snapshots are regression guards — regenerate them (`npx vitest run -u`) only for intentional output changes, never to make a red test green.
+`.github/workflows/ci.yml` 对每个 PR 运行：`go-test`（带 `-shuffle -count=1`）、一个 `race` 任务（`-race -shuffle -count=1`）、针对关键解析器的 `fuzz-smoke` 任务，以及前端的 `typecheck`/`lint`/`format:check`/`test`/`build`/`build-storybook`。快照是回归防护——只在有意改变输出时才重新生成（`npx vitest run -u`），绝不为了让红色测试变绿而重新生成。
 
-## Sending a pull request
+## 提交 pull request
 
-1. Branch off `main` (e.g. `feat/short-description`).
-2. Keep the diff focused — separate refactors from feature work.
-3. Run the relevant checks before pushing:
+1. 从 `main` 拉分支（例如 `feat/short-description`）。
+2. 保持 diff 聚焦——把重构与功能工作分开。
+3. 推送前运行相关检查：
    - `go build ./...`
-   - `go test ./...` (when Go code changed)
-   - `cd frontend && npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build-storybook` (when the frontend changed; CI runs this same set on every PR via `.github/workflows/ci.yml`)
-4. Commit messages follow the existing pattern in `git log` — `<area>: short imperative summary`, then a body explaining the *why*. Conventional-commit prefixes (`feat`, `fix`, `refactor`, `chore`, `style`, `docs`) are encouraged.
-5. Open the PR against `main` with a brief description of what changed and how to test it.
+   - `go test ./...`（Go 代码有改动时）
+   - `cd frontend && npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build-storybook`（前端有改动时；CI 通过 `.github/workflows/ci.yml` 对每个 PR 运行同样这组检查）
+4. 提交信息遵循 `git log` 中已有的模式——`<area>: short imperative summary`，然后用正文说明*为什么*。鼓励使用约定式提交前缀（`feat`、`fix`、`refactor`、`chore`、`style`、`docs`）。
+5. 向 `main` 发起 PR，并简要说明改了什么、如何测试。
 
-## Useful environment variables
+## 常用环境变量
 
-| Variable | Default | Purpose |
+| 变量 | 默认值 | 用途 |
 |----------|---------|---------|
-| `XUI_DEBUG` | `false` | Verbose logs + Gin debug mode + serve `/assets` from disk |
+| `XUI_DEBUG` | `false` | 详细日志 + Gin 调试模式 + 从磁盘提供 `/assets` |
 | `XUI_LOG_LEVEL` | `info` | `debug` / `info` / `notice` / `warning` / `error` |
-| `XUI_DB_FOLDER` | platform default | Where `x-ui.db` lives |
-| `XUI_LOG_FOLDER` | platform default | Where `3xui.log` lives |
-| `XUI_BIN_FOLDER` | `bin` | Where the xray binary, geo files, and xray `config.json` live |
-| `XUI_INIT_WEB_BASE_PATH` | `/` | The initial URI path for the web panel |
-| `XUI_PORT` | persisted `webPort` | Runtime-only web panel listener port override (`1` through `65535`) |
-| `XUI_DB_TYPE` | `sqlite` | Set to `postgres` to use PostgreSQL via `XUI_DB_DSN` |
-| `XUI_DB_DSN` | — | PostgreSQL DSN when `XUI_DB_TYPE=postgres` |
+| `XUI_DB_FOLDER` | 平台默认值 | `x-ui.db` 所在位置 |
+| `XUI_LOG_FOLDER` | 平台默认值 | `3xui.log` 所在位置 |
+| `XUI_BIN_FOLDER` | `bin` | xray 二进制文件、geo 文件和 xray `config.json` 所在位置 |
+| `XUI_INIT_WEB_BASE_PATH` | `/` | Web 面板的初始 URI 路径 |
+| `XUI_PORT` | 已保存的 `webPort` | 仅在运行时覆盖 Web 面板监听端口（`1` 到 `65535`） |
+| `XUI_DB_TYPE` | `sqlite` | 设为 `postgres` 以通过 `XUI_DB_DSN` 使用 PostgreSQL |
+| `XUI_DB_DSN` | — | `XUI_DB_TYPE=postgres` 时的 PostgreSQL DSN |
+| `XUI_RELAY_INTEROP_CLIENT` | — | 仅测试用：已构建的 `tools/relayinterop` 探针路径，启用 Snell/AnyTLS 与 mihomo 的互通测试 |
+| `XUI_JUICITY_INTEROP_CLIENT` | — | 仅测试用：已构建的 `tools/juicityinterop` 探针路径，启用 Juicity 参考客户端互通测试 |
 
-A valid `XUI_PORT` takes precedence over the database-backed `webPort` for the
-current process without changing the stored setting. Unset, empty, whitespace-only,
-malformed, or out-of-range values fall back to `webPort`; invalid configured values
-also produce a warning. With Docker bridge networking, the published container port
-must match the override, for example `XUI_PORT: "8080"` with `ports: ["8080:8080"]`.
+有效的 `XUI_PORT` 在当前进程中优先于数据库中保存的 `webPort`，
+但不会改变已保存的设置。未设置、为空、只有空白、
+格式错误或超出范围的值都会回退到 `webPort`；配置了无效值时
+还会输出一条警告。使用 Docker 桥接网络时，发布的容器端口
+必须与覆盖值一致，例如 `XUI_PORT: "8080"` 配合 `ports: ["8080:8080"]`。
 
 ## Issues
 
-- Bug reports and feature requests: [GitHub Issues](https://github.com/MHSanaei/3x-ui/issues)
+- Bug 报告和功能请求：[GitHub Issues](https://github.com/MHSanaei/3x-ui/issues)
 
-Before filing a bug, include the OS, Go version, panel version (`/panel/api/server/status` or the dashboard footer), and the relevant excerpt from `x-ui/3xui.log`.
+提交 bug 之前，请附上操作系统、Go 版本、面板版本（`/panel/api/server/status` 或仪表盘页脚），以及 `x-ui/3xui.log` 中的相关片段。

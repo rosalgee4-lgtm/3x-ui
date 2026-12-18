@@ -1,0 +1,89 @@
+---
+title: Juicity
+description: 在 3x-ui 中配置 Juicity 入站——基于 QUIC、以 UUID 和密码认证的代理协议，以及拥塞控制、分享链接和限制。
+icon: Gauge
+---
+
+**Juicity** 是一种基于 **QUIC** 的代理协议：每个客户端用 UUID 和密码认证，并在同一条 QUIC 连接上承载 TCP 流和
+UDP 数据包。3x-ui 的 Juicity 入站监听 **UDP** 端口，始终使用 **TLS**，ALPN 为 `h3`。
+
+<Callout type="info">
+  Xray-core 并未实现 Juicity：该入站由面板自己提供。每个通过认证的客户端都会经由一个回环 SOCKS 入站转发进
+  Xray，因此路由规则、出站和按客户端的流量统计都与其他入站完全一致。
+</Callout>
+
+## 设置项
+
+| 字段 | 存储位置 | 说明 |
+| --- | --- | --- |
+| **端口** | `port` | QUIC 监听器的 UDP 端口。 |
+| **安全** | `streamSettings.security` | 必须为 `tls`。保存 `none` 或 `reality` 会被拒绝。 |
+| **TLS** | `streamSettings.tlsSettings` | 证书、私钥和 SNI。参见 [SSL 证书](/docs/config/ssl-certificates)。无论 ALPN 列表如何设置，服务端始终协商 ALPN `h3`。 |
+| **拥塞控制算法** | `settings.congestionControl` | `bbr`（默认）、`cubic` 或 `new_reno`。服务端使用该算法，同时写入分享链接。服务端没有 CUBIC 实现：选择 `cubic` 时，链接中仍为 `cubic`，服务端则使用 New Reno。 |
+| — | `settings.log_level` | 此入站的最低日志级别。表单中不显示；如有需要，请在入站 JSON 中编辑。 |
+
+拥塞控制算法在保存时会被规范化：空值存为 `bbr`，旧写法 `reno` 存为 `new_reno`，其他值会被拒绝。已启用的入站还会检查证书和私钥是否可用。
+
+## 客户端
+
+Juicity 客户端用 **UUID**（`settings.clients[].id`）和**密码**（`settings.clients[].password`）认证。**邮箱**（1–255 个
+UTF-8 字节）用于在流量统计和 `user` 路由规则中标识该客户端。流量配额（`totalGB`）、到期时间（`expiryTime`）以及
+启用/禁用与其他入站相同。
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+打开 **Inbounds → Add**，协议选择 **Juicity**，并指定一个 UDP 端口（例如 `443`）。请确认防火墙放行了该端口的 UDP 流量。
+</Step>
+
+<Step>
+### 配置 TLS
+
+提供客户端将要连接的域名所对应的证书和私钥，并把 SNI 设为该域名。
+</Step>
+
+<Step>
+### 选择拥塞控制算法
+
+如无特别理由，保持 `bbr` 即可。
+</Step>
+
+<Step>
+### 添加客户端并导出
+
+每个客户端需要**邮箱**、**UUID** 和**密码**。复制 `juicity://` 分享链接或二维码，或者直接下发订阅。
+</Step>
+
+</Steps>
+
+## 分享链接格式
+
+```text
+juicity://<uuid>:<password>@<host>:<port>?sni=<sni>&congestion_control=<cc>&allow_insecure=0#<remark>
+```
+
+`sni` 取自 TLS 设置，为空时省略。只有当[受管主机](/docs/operations/multi-node#受管主机)允许不安全证书时才会写入
+`allow_insecure=1`。链接中不写 ALPN 和指纹。
+
+示例：
+
+```text
+juicity://8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a:s3cret-pass@vpn.example.com:443?allow_insecure=0&congestion_control=bbr&sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+Juicity 入站**不会**出现在 Clash/Mihomo 订阅中。请在支持 Juicity 的客户端中使用分享链接。
+
+## 限制
+
+- 仅支持 TLS：没有 REALITY 或不加密的 Juicity。
+- 没有客户端的入站不会打开端口。
+- 仅限本地面板：Juicity 入站不能分配给远程节点。
+- 只有入站，没有 Juicity 出站。
+- 不包含在 JSON 订阅中；原始链接会包含它。
+- 按客户端的 IP 限制（`limitIp`）对其不生效，与 TUIC 相同。

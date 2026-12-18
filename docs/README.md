@@ -7,12 +7,11 @@
   </a>
 </p>
 
-<h1 align="center">3x-ui Documentation</h1>
+<h1 align="center">3x-ui 文档</h1>
 
 <p align="center">
-  The official documentation and product site for
-  <a href="https://github.com/MHSanaei/3x-ui"><b>3x-ui</b></a> —
-  an advanced web panel for managing Xray-core servers.
+  <a href="https://github.com/MHSanaei/3x-ui"><b>3x-ui</b></a>
+  的官方文档与产品站点——3x-ui 是一个用于管理 Xray-core 服务器的高级 Web 面板。
 </p>
 
 <p align="center">
@@ -24,59 +23,57 @@
 </p>
 
 <p align="center">
-  <a href="https://docs.sanaei.dev"><b>Read the docs →</b></a>
+  <a href="https://docs.sanaei.dev"><b>阅读文档 →</b></a>
 </p>
 
 ---
 
-## Overview
+## 概述
 
-This directory (`docs/` in the [3x-ui](https://github.com/MHSanaei/3x-ui) monorepo) contains
-the source for [docs.sanaei.dev](https://docs.sanaei.dev) — a static-first documentation and
-marketing site built with [Fumadocs](https://fumadocs.dev) on Next.js. It has **no backend,
-no database, and no auth**: every page is prerendered and every tool runs entirely in the
-browser.
+本目录（[3x-ui](https://github.com/MHSanaei/3x-ui) monorepo 中的 `docs/`）包含
+[docs.sanaei.dev](https://docs.sanaei.dev) 的源码——一个以静态为主的文档与宣传站点，基于
+Next.js 上的 [Fumadocs](https://fumadocs.dev) 构建。它**没有后端、没有数据库，也没有认证**：
+所有页面都是预渲染的，所有工具都完全在浏览器中运行。
 
-## What's inside
+## 内容概览
 
-The documentation walks you through 3x-ui from first install to day-to-day operation:
+文档会带您从首次安装一直走到日常运维：
 
-- **Getting Started** — installation, first login, and updating or uninstalling the panel.
-- **Configuration** — the panel, inbounds, REALITY, transports, clients, subscriptions, and share links.
-- **Operations** — reverse proxy, multi-node setups, outbounds & routing, backup/restore, Telegram and Discord bots, and security.
-- **Reference** — environment variables, the database, ports & firewall, and the HTTP API.
-- **Help** — troubleshooting, FAQ, migration, and how to contribute.
+- **快速入门** — 安装、首次登录，以及面板的更新与卸载。
+- **配置** — 面板、入站、REALITY、传输方式、客户端、订阅和分享链接。
+- **运维** — 反向代理、多节点部署、出站与路由、备份/恢复、Telegram 与 Discord 机器人，以及安全。
+- **参考** — 环境变量、数据库、端口与防火墙，以及 HTTP API。
+- **帮助** — 故障排查、常见问题、迁移以及如何参与贡献。
 
-## Interactive tools
+## 交互式工具
 
-The site ships with in-browser helpers that generate configuration for you — **no data
-ever leaves your browser**:
+站点内置了一些在浏览器中运行的辅助工具，可以帮您生成配置——**任何数据都不会离开您的浏览器**：
 
-| Tool                         | What it does                                            |
-| ---------------------------- | ------------------------------------------------------- |
-| **REALITY Config Generator** | Build a valid REALITY inbound configuration.            |
-| **Share Link Inspector**     | Decode and inspect `vless://` / `vmess://` share links. |
-| **Install Command Builder**  | Assemble the right install command for your setup.      |
-| **Reverse Proxy Generator**  | Generate reverse-proxy configs (Nginx / Caddy).         |
-| **Protocol Wizard**          | Pick and configure the right protocol for your needs.   |
-| **Firewall Rules Generator** | Produce firewall rules for your ports.                  |
+| 工具                         | 功能                                          |
+| ---------------------------- | --------------------------------------------- |
+| **REALITY Config Generator** | 生成有效的 REALITY 入站配置。                 |
+| **Share Link Inspector**     | 解码并查看 `vless://` / `vmess://` 分享链接。 |
+| **Install Command Builder**  | 根据您的环境拼出合适的安装命令。              |
+| **Reverse Proxy Generator**  | 生成反向代理配置（Nginx / Caddy）。           |
+| **Protocol Wizard**          | 根据需求挑选并配置合适的协议。                |
+| **Firewall Rules Generator** | 为您的端口生成防火墙规则。                    |
 
-## Tech stack
+## 技术栈
 
-| Layer     | Technology                                                  |
-| --------- | ----------------------------------------------------------- |
-| Framework | [Next.js 16](https://nextjs.org) (App Router) · React 19    |
-| Docs      | [Fumadocs](https://fumadocs.dev) (`-ui` / `-core` / `-mdx`) |
-| Styling   | [Tailwind CSS v4](https://tailwindcss.com)                  |
-| Search    | [Orama](https://orama.com) static index                     |
-| Language  | TypeScript (strict)                                         |
-| Tests     | [Vitest](https://vitest.dev) for the pure `lib/xray` logic  |
-| Tooling   | pnpm · oxlint · oxfmt                                       |
+| 层级   | 技术                                                         |
+| ------ | ------------------------------------------------------------ |
+| 框架   | [Next.js 16](https://nextjs.org)（App Router）· React 19     |
+| 文档   | [Fumadocs](https://fumadocs.dev)（`-ui` / `-core` / `-mdx`） |
+| 样式   | [Tailwind CSS v4](https://tailwindcss.com)                   |
+| 搜索   | [Orama](https://orama.com) 静态索引                          |
+| 语言   | TypeScript（strict）                                         |
+| 测试   | [Vitest](https://vitest.dev)，用于纯逻辑的 `lib/xray`        |
+| 工具链 | pnpm · oxlint · oxfmt                                        |
 
-## Quick start
+## 快速开始
 
-This project uses **[pnpm](https://pnpm.io)** (npm lockfiles are gitignored). Run everything
-from the `docs/` directory:
+本项目使用 **[pnpm](https://pnpm.io)**（npm 的 lockfile 已被 gitignore）。所有命令都在
+`docs/` 目录下运行：
 
 ```bash
 cd docs
@@ -84,50 +81,49 @@ pnpm install
 pnpm dev        # http://localhost:3000
 ```
 
-Useful scripts:
+常用脚本：
 
-| Script           | Description                                 |
-| ---------------- | ------------------------------------------- |
-| `pnpm dev`       | Start the dev server                        |
-| `pnpm build`     | Production build (also typechecks)          |
-| `pnpm typecheck` | Generate MDX/route types and `tsc --noEmit` |
-| `pnpm lint`      | Run oxlint (`.oxlintrc.json`)               |
-| `pnpm test`      | Run unit tests (Vitest)                     |
+| 脚本             | 说明                                   |
+| ---------------- | -------------------------------------- |
+| `pnpm dev`       | 启动开发服务器                         |
+| `pnpm build`     | 生产构建（同时进行类型检查）           |
+| `pnpm typecheck` | 生成 MDX/路由类型并运行 `tsc --noEmit` |
+| `pnpm lint`      | 运行 oxlint（`.oxlintrc.json`）        |
+| `pnpm test`      | 运行单元测试（Vitest）                 |
 
-See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full list and project conventions.
+完整的脚本列表和项目约定请参阅 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
-## Project structure
+## 项目结构
 
 ```
-app/             # Next.js App Router — layouts, home, docs, OG images, search, llms.txt
-components/      # React components — interactive tools, home sections, MDX bindings
-content/docs/    # MDX documentation, one folder per locale (en · fa · ru · zh)
-lib/             # source config, i18n, GitHub stats, and the unit-tested lib/xray logic
-public/          # static assets — logos, favicon, openapi.json, CNAME
-scripts/         # build-time scripts (API reference generation)
-source.config.ts # Fumadocs MDX schema & collection config
-next.config.mjs  # Next.js config (static-export gating)
-proxy.ts         # i18n middleware
+app/             # Next.js App Router：布局、首页、文档页、OG 图片、搜索、llms.txt
+components/      # React 组件：交互式工具、首页各区块、MDX 绑定
+content/docs/    # MDX 文档，每种语言一个文件夹（en · fa · ru · zh）
+lib/             # 内容源配置、国际化、GitHub 统计数据，以及带单元测试的 lib/xray 逻辑
+public/          # 静态资源：logo、favicon、openapi.json、CNAME
+scripts/         # 构建期脚本（生成 API 参考）
+source.config.ts # Fumadocs MDX 模式与集合配置
+next.config.mjs  # Next.js 配置（控制是否静态导出）
+proxy.ts         # 国际化中间件
 ```
 
-## Internationalization
+## 国际化
 
-Documentation is authored in **English**. Persian (`fa`, RTL), Russian (`ru`), and
-Chinese (`zh`) locales are wired up; untranslated pages fall back to English so they
-never 404. English URLs are unprefixed; other locales live under `/fa`, `/ru`, `/zh`.
+文档以**英文**撰写。波斯语（`fa`，从右到左）、俄语（`ru`）和中文（`zh`）语言版本已接入；
+尚未翻译的页面会回退到英文，因此不会出现 404。英文 URL 不带前缀，其他语言位于 `/fa`、`/ru`、`/zh` 之下。
 
-## Deployment
+## 部署
 
-The site builds for two targets:
+站点可以构建为两种目标：
 
-- **Vercel / Node** — `pnpm build` (static search index + prerendered OG images).
-- **GitHub Pages (static export)** — `DEPLOY_TARGET=static pnpm build` → `out/`.
+- **Vercel / Node** — `pnpm build`（静态搜索索引 + 预渲染的 OG 图片）。
+- **GitHub Pages（静态导出）** — `DEPLOY_TARGET=static pnpm build` → `out/`。
 
-## Contributing
+## 参与贡献
 
-Contributions are welcome! Setup, scripts, and project conventions live in
-[`CONTRIBUTING.md`](./CONTRIBUTING.md).
+欢迎贡献！环境搭建、脚本和项目约定请见
+[`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
-## License
+## 许可证
 
-Licensed under [GPL-3.0](./LICENSE).
+本项目以 [GPL-3.0](./LICENSE) 许可证发布。

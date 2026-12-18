@@ -1,0 +1,127 @@
+---
+title: Snell
+description: Set up a Snell v4/v5 inbound in 3x-ui — one PSK per client, optional simple-obfs, UDP relay, share links and the Clash/mihomo export.
+icon: Snail
+---
+
+**Snell** is an encrypted proxy protocol keyed by a pre-shared key (**PSK**). 3x-ui serves
+**Snell v4 and v5** on a **TCP** port, gives every client its own PSK, and can disguise the
+connection with **simple-obfs** (`http` or `tls`). Snell does its own encryption, so the inbound
+uses no TLS or REALITY.
+
+<Callout type="info">
+  Xray-core does not implement Snell: the panel serves the inbound itself. Each authenticated
+  client is forwarded into Xray through a loopback SOCKS inbound, so routing rules, outbounds and
+  per-client traffic accounting work as they do for any other inbound.
+</Callout>
+
+## Settings
+
+| Field | Stored as | Description |
+| --- | --- | --- |
+| **Port** | `port` | TCP port of the Snell listener. |
+| **Security** | `streamSettings.security` | Must be `none`. TLS and REALITY are refused on save. |
+| **Version** | `settings.version` | `4` (default) or `5`. See the note on v5 below. |
+| **Obfuscation** | `settings.obfs` | Empty (none, default), `http` or `tls` — simple-obfs. Clients must use the same mode. |
+| **Obfuscation Host** | `settings.obfsHost` | Shown when obfuscation is on. The host name written into the share link for the obfuscation handshake; the server ignores it. Saved as `bing.com` when left empty. |
+| **UDP Relay** | `settings.udp` | Allow clients to relay UDP through this inbound (default on). |
+| — | `settings.log_level` | Minimum log level of this inbound. Not shown in the form; edit it in the inbound JSON if you need it. |
+
+The effective values are written back on save, so the share link and the listener read the same
+ones. A version other than 4 or 5, or an obfuscation mode other than `http` or `tls`, is refused.
+
+<Callout type="warn">
+  **Snell v5** is served with the **v4-compatible TCP wire**. Snell v5's QUIC proxy mode is not
+  implemented, so v5 clients must not rely on it.
+</Callout>
+
+## Clients
+
+Each client's **Password** (`settings.clients[].password`) is its **PSK**, and the PSK alone
+identifies the client. The **Email** (1–255 UTF-8 bytes) names the client in traffic statistics and
+`user` routing rules; the UUID (`id`) is stored but not used by the protocol. Traffic quota
+(`totalGB`), expiry (`expiryTime`) and enable/disable apply as for other inbounds.
+
+<Callout type="warn">
+  Two clients of one Snell inbound cannot share a password — the save is refused, because the
+  server could not tell them apart.
+</Callout>
+
+## Set it up in the panel
+
+<Steps>
+
+<Step>
+### Add an inbound
+
+Open **Inbounds → Add**, choose protocol **Snell** and pick a TCP port.
+</Step>
+
+<Step>
+### Choose version, obfuscation and UDP
+
+Pick **v4** or **v5**, an obfuscation mode if you want one, and whether UDP may be relayed.
+</Step>
+
+<Step>
+### Add clients
+
+Each client needs an **Email** and a unique **Password**, which becomes its PSK. The panel
+generates a random password for new clients.
+</Step>
+
+<Step>
+### Export
+
+Copy the client's `snell://` share link or QR code, or hand out the subscription.
+</Step>
+
+</Steps>
+
+## Share link format
+
+Snell has no official URI scheme; 3x-ui writes the `snell://` form that subscription converters
+accept:
+
+```text
+snell://<psk>@<host>:<port>?version=<4|5>&obfs=<http|tls>&obfs-host=<host>&udp=true#<remark>
+```
+
+`obfs` and `obfs-host` appear only when obfuscation is on. `udp=true` is written only when UDP is
+enabled; converters read a missing `udp` as off.
+
+Example:
+
+```text
+snell://s3cret-psk@vpn.example.com:44046?obfs=http&obfs-host=bing.com&udp=true&version=5#alice
+```
+
+## Clash / mihomo
+
+Clash/Mihomo subscriptions include Snell inbounds as `type: snell` proxies:
+
+```yaml title="clash-snell.yaml"
+proxies:
+  - name: "alice"
+    type: snell
+    server: vpn.example.com
+    port: 44046
+    psk: s3cret-psk
+    version: 5
+    udp: true
+    obfs-opts:
+      mode: http
+      host: bing.com
+```
+
+`obfs-opts` is left out when obfuscation is off. The legacy Clash endpoint (`/clash-legacy/`) does
+not include Snell.
+
+## Limits
+
+- No TLS or REALITY; the protection is Snell's own encryption plus optional simple-obfs.
+- An inbound with no clients does not open its port.
+- Local panel only: a Snell inbound cannot be assigned to a remote node.
+- Inbound only — there is no Snell outbound.
+- Not included in JSON subscriptions; raw links and Clash/Mihomo carry it.
+- The per-client IP limit (`limitIp`) does not apply, as with TUIC.

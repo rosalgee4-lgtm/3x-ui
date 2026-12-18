@@ -1,26 +1,15 @@
-# Security Policy
+# 安全策略
 
-## Reporting a vulnerability
+## 报告漏洞
 
-Do not open a public issue for anything you believe is exploitable — an
-authentication bypass, remote code execution, injection, secret or
-credential exposure, privilege escalation. A public report gives attackers
-a head start against every 3x-ui deployment.
+如果您认为某个问题可被利用——例如认证绕过、远程代码执行、注入、密钥或凭据泄露、权限提升——请不要为它创建公开 issue。公开报告会让攻击者抢先一步，威胁到所有 3x-ui 部署。
 
-Instead, use GitHub's private vulnerability reporting: open this
-repository's **Security** tab and click **Report a vulnerability**. Include
-the affected 3x-ui version, reproduction steps, and the impact you see.
-You will receive replies in the advisory thread.
+请改用 GitHub 的私密漏洞报告功能：打开本仓库的 **Security** 标签页，点击 **Report a vulnerability**。请写明受影响的 3x-ui 版本、复现步骤以及您观察到的影响。我们会在该安全公告（advisory）的讨论串中回复您。
 
-If you cannot use GitHub's private reporting, email the security contact
-at ho3ein.sanaei@gmail.com. Automated reports from Anthropic's OSS Scanner
-also go to this address.
+如果您无法使用 GitHub 的私密报告功能，请发送邮件至安全联系人 ho3ein.sanaei@gmail.com。来自 Anthropic OSS Scanner 的自动化报告也会发送到这个地址。
 
-There is no bug-bounty program. Fixes ship in the next release, and the
-advisory is published after a fixed version is available.
+本项目没有漏洞赏金计划。修复会在下一个版本中发布，安全公告会在修复版本可用之后公开。
 
-## Supported versions
+## 受支持的版本
 
-Only the latest release receives security fixes. Update with the install
-script or your package channel and confirm the problem still exists before
-reporting.
+只有最新发布的版本会收到安全修复。报告之前，请先通过安装脚本或您使用的软件包渠道更新到最新版本，并确认问题依然存在。

@@ -79,6 +79,10 @@ The inbound editor accepts these protocols:
 | **MTProto**            | Telegram MTProto proxy, served by a bundled `mtg` process (not Xray).    |
 | **TUIC**               | QUIC-based proxy protocol (v5), served by an in-process native Go server. See [TUIC](/docs/config/tuic). |
 | **MASQUE**             | CONNECT-IP tunnel over HTTP/3 or HTTP/2, always behind TLS; delivered to clients as a `masque://` share link or through the JSON subscription. See [MASQUE](/docs/config/masque). |
+| **AnyTLS**             | TLS-based proxy with a padding scheme, over TLS or REALITY; served by the panel itself. See [AnyTLS](/docs/config/anytls). |
+| **NaiveProxy**         | HTTPS forward proxy (HTTP/2 and HTTP/1.1 `CONNECT`) with NaiveProxy padding, TLS only; served by the panel itself. See [NaiveProxy](/docs/config/naiveproxy). |
+| **Juicity**            | QUIC-based proxy, TLS only; served by the panel itself. See [Juicity](/docs/config/juicity). |
+| **Snell**              | Snell v4/v5 with one PSK per client and optional simple-obfs; served by the panel itself. See [Snell](/docs/config/snell). |
 
 <Callout type="info">
   Hysteria2 isn't a separate protocol internally — it's the `hysteria` protocol

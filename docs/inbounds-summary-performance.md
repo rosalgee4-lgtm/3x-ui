@@ -1,10 +1,10 @@
-# Inbounds summary benchmark for #7407
+# #7407 的入站摘要基准测试
 
-Phase 5 adds benchmark and replay fixtures. Production remains in legacy mode by default (`summaryMode=false`). The authenticated HTTP fixture compares two routes on one build, with `/panel/api/inbounds/list/slim` as the baseline and `/panel/api/inbounds/summary` as the candidate. The browser pairs the legacy and opt-in modes of the same checkout. It replays API responses in an isolated frontend fixture and can run against a development server or a production-mode build of that fixture.
+第 5 阶段加入了基准测试和回放测试夹具。生产环境默认仍处于旧版模式（`summaryMode=false`）。带认证的 HTTP 测试夹具在同一个构建上比较两个路由：以 `/panel/api/inbounds/list/slim` 作为基线，以 `/panel/api/inbounds/summary` 作为候选。浏览器测试则对同一份检出代码的旧版模式和可选启用模式进行配对比较。它在一个隔离的前端测试夹具中回放 API 响应，既可以针对开发服务器运行，也可以针对该夹具的生产模式构建运行。
 
-## Reproduce and capture raw samples
+## 复现并采集原始样本
 
-Run from a clean checkout. The HTTP log includes the Git revision and tracked worktree state, Go and database versions, process limits, fixture version, layout, run order, raw sample metrics and errors. The deterministic fixture uses sequential client IDs. The smoke run checks 1,000 shared memberships and an alternate topology with 800 memberships containing disjoint single-inbound clients, a shared remote node and an unsupported Mixed inbound. Each measured response is decoded and checked per inbound after timing. Every paired sample must meet the payload-reduction threshold.
+请在干净的检出上运行。HTTP 日志包含 Git 修订号和已跟踪工作区的状态、Go 与数据库版本、进程限制、测试夹具版本、布局、运行顺序、原始样本指标和错误。这个确定性的测试夹具使用连续的客户端 ID。冒烟运行会检查 1,000 个共享成员关系，以及另一种拓扑：800 个成员关系，其中包含互不相交的单入站客户端、一个共享的远程节点和一个不受支持的 Mixed 入站。每个被测量的响应在计时之后都会被解码，并按入站逐一检查。每一对样本都必须达到载荷缩减的阈值。
 
 ```sh
 set -o pipefail
@@ -14,11 +14,11 @@ GIN_MODE=release GOMAXPROCS=2 GOMEMLIMIT=4GiB XUI_SUMMARY_SCALE_TEST=1 \
   | tee /tmp/summary-replay/http.log
 ```
 
-Without flags the test exercises both small layouts. Scale mode adds 10k, 54k and 108k shared-membership cases with 31 matched samples per route and three warm-ups per route. Set `XUI_SUMMARY_SAMPLES` and `XUI_SUMMARY_WARMUPS` to increase those counts for tail measurements. Runs alternate which route goes first and report p50, p95 and p99. Report sample sizes alongside percentiles. With 31 samples, nearest-rank p99 remains the maximum.
+不加任何标志时，该测试会运行两种小规模布局。规模模式会额外加入 10k、54k 和 108k 共享成员关系的用例，每个路由 31 个配对样本，每个路由预热三次。若要测量尾部延迟，可设置 `XUI_SUMMARY_SAMPLES` 和 `XUI_SUMMARY_WARMUPS` 来增加这两个数量。每次运行会交替哪个路由先执行，并报告 p50、p95 和 p99。报告分位数时请同时给出样本数。在 31 个样本下，最近秩（nearest-rank）p99 仍然就是最大值。
 
-Use a disposable PostgreSQL database with `XUI_DB_TYPE=postgres` and `XUI_DB_DSN`. The fixture uses a separate schema per case. Set `XUI_SUMMARY_CONTENTION_TEST=1` for the two-reader, sort-write and exact-accounting fixture at 54k. Combine it with scale mode to include 108k. Set `XUI_SUMMARY_GIT` if the checkout requires a different Git executable, such as Git for Windows in a Windows-owned worktree accessed from WSL.
+请使用一个一次性的 PostgreSQL 数据库，并设置 `XUI_DB_TYPE=postgres` 和 `XUI_DB_DSN`。测试夹具会为每个用例使用单独的 schema。设置 `XUI_SUMMARY_CONTENTION_TEST=1` 可运行 54k 规模下的双读者、排序写入和精确计量测试夹具；与规模模式一起使用即可包含 108k。如果检出需要使用其他 Git 可执行文件（例如在 WSL 中访问 Windows 所拥有的工作树时需要 Git for Windows），请设置 `XUI_SUMMARY_GIT`。
 
-Generate the 54k payloads and run the browser probe. JSONL metadata records the build mode, exact revision, tool versions and payload SHA-256. Each sample records the requested routes and metrics. The probe waits for the exact desktop total and active counts and checks the total in mobile's stats modal. It rejects unexpected API requests and checks both modes' VLESS edit action under a delayed Nodes failure. The summary mode also verifies pagination with the returned revision. Heap at readiness is a snapshot. Retained heap requires a separate churn test.
+生成 54k 的载荷并运行浏览器探针。JSONL 元数据会记录构建模式、确切的修订号、工具版本以及载荷的 SHA-256。每个样本都会记录所请求的路由和各项指标。探针会等待桌面端的总数和活跃数完全一致，并在移动端的统计弹窗中检查总数。它会拒绝意料之外的 API 请求，并在 Nodes 请求延迟失败的情况下检查两种模式下 VLESS 的编辑操作。摘要模式还会使用返回的修订号验证分页。就绪时的堆内存只是一个快照；常驻堆内存需要另做一个反复变动（churn）测试。
 
 ```sh
 GIN_MODE=release XUI_SUMMARY_PAYLOAD_DIR=/tmp/summary-replay \
@@ -31,111 +31,99 @@ node frontend/tools/inbounds-summary-browser.mjs /tmp/summary-replay production 
 node --test frontend/tools/inbounds-summary-bench.test.mjs
 ```
 
-Chrome is the default browser. Set `XUI_SUMMARY_CHROME_CHANNEL` to use another installed Chromium channel. The Node synthetic test is also run in frontend CI. The standalone service probes are available through `BenchmarkSlimInboundList` and `BenchmarkInboundListStats`.
+默认浏览器是 Chrome。设置 `XUI_SUMMARY_CHROME_CHANNEL` 可使用其他已安装的 Chromium 渠道。Node 合成测试也会在前端 CI 中运行。独立的服务探针可通过 `BenchmarkSlimInboundList` 和 `BenchmarkInboundListStats` 使用。
 
-## Pinned smoke run on the rebuilt branch
+## 在重建分支上固定版本的冒烟运行
 
-The [raw SQLite HTTP log](benchmarks/inbounds-summary/sqlite-http.txt) pins the harness at `51eb0c63c11c6498cb259785638358bef3ecd933` on base `563bf224`. Three samples per route and cache state, with two warm-ups per route, passed per-inbound parity at 54k and 108k on SQLite 3.54.1. At 54k, decoded responses were 17,640,115 and 11,458 bytes for legacy and summary. At 108k, they were 35,325,115 and 11,458 bytes. Background activity on the host was uncontrolled. Use this run for reproducibility and payload comparisons.
+[SQLite HTTP 原始日志](benchmarks/inbounds-summary/sqlite-http.txt)把测试工具固定在 `51eb0c63c11c6498cb259785638358bef3ecd933`，基于 `563bf224`。每个路由和缓存状态三个样本、每个路由预热两次，在 SQLite 3.54.1 上于 54k 和 108k 规模均通过了逐入站一致性检查。在 54k 时，旧版和摘要的解码后响应分别为 17,640,115 和 11,458 字节；在 108k 时，分别为 35,325,115 和 11,458 字节。主机上的后台活动未受控制。此次运行可用于可复现性和载荷大小的比较。
 
-The [raw PostgreSQL smoke log](benchmarks/inbounds-summary/postgres-http-smoke.txt) pins the harness at `dc8fbfebe09096536d7092228a93f81413583211`. Both default layouts passed on disposable PostgreSQL 16.15: 1,000 shared memberships and 800 mixed memberships, with per-inbound parity and a payload reduction check in each cache state. The PostgreSQL CI job runs these two cases in a separate step alongside the existing summary and badge regressions.
+[PostgreSQL 冒烟测试原始日志](benchmarks/inbounds-summary/postgres-http-smoke.txt)把测试工具固定在 `dc8fbfebe09096536d7092228a93f81413583211`。两种默认布局都在一次性的 PostgreSQL 16.15 上通过：1,000 个共享成员关系和 800 个混合成员关系，每种缓存状态下都通过了逐入站一致性检查和载荷缩减检查。PostgreSQL CI 任务会在一个单独的步骤中运行这两个用例，与已有的摘要和徽标（badge）回归测试并列。
 
-The [raw Chrome replay](benchmarks/inbounds-summary/chrome-production.jsonl) pins the production-mode fixture at `a9a4daad72f2b3acf97ec96b91a1b4e964d01e18`. Both desktop and mobile checks passed with one measured navigation per variant. The desktop parity pass also covered the edit action, delayed Nodes failure and revision-aware badge continuation. Payload digests are in the metadata record. Both modes reached count readiness before the delayed Hosts response in both scenarios. These single-navigation latency and heap snapshots describe readiness. Retained heap and production timing remain rollout checks.
+[Chrome 回放原始数据](benchmarks/inbounds-summary/chrome-production.jsonl)把生产模式的测试夹具固定在 `a9a4daad72f2b3acf97ec96b91a1b4e964d01e18`。桌面端和移动端检查均通过，每个变体测量一次导航。桌面端一致性检查还覆盖了编辑操作、Nodes 请求延迟失败以及感知修订号的徽标续传。载荷摘要（digest）记录在元数据中。两种场景下，两种模式都在延迟的 Hosts 响应到来之前达到了计数就绪。这些单次导航的延迟和堆内存快照描述的是就绪状态；常驻堆内存和生产环境耗时仍是上线时要检查的项目。
 
-## Production rollout gates
+## 生产环境上线关卡
 
-Keep #7426 and #7427 open for normalized SQL aggregation and representative production acceptance. The current checks cover response shape and payload reduction. Production acceptance still requires matched builds against pinned baseline and candidate revisions, sustained 54k/108k master/receiver churn and mutations, SQL plans and rows processed, process RSS and retained browser heap, a live authenticated browser trace, real import/reload, and old-peer E2E. The fixture's production bundle uses replayed APIs.
+请保持 #7426 和 #7427 处于打开状态，分别用于规范化的 SQL 聚合和有代表性的生产环境验收。目前的检查覆盖了响应结构和载荷缩减。生产环境验收仍然需要：针对固定的基线修订和候选修订进行匹配构建；在 54k/108k 规模下持续的主面板/接收端变动和修改；SQL 执行计划和处理的行数；进程 RSS 和浏览器常驻堆内存；一次真实的带认证浏览器跟踪；真实的导入/重新加载；以及与旧版对端的端到端测试。测试夹具的生产构建使用的是回放的 API。
 
-## Historical results from the earlier phase-5 branch
+## 早期第 5 阶段分支的历史结果
 
-These aggregates were recorded in `357eb23d620bb8ce30fe60c5209f0446014d48c7` and updated in `9ee399dfd4f0e1de5c4c3fa5204c4560d2dc46e3`. The exact benchmarked checkout SHAs and historical raw samples were not recorded with those results. The earlier browser script used a permissive API fallback and measured the first visible row. Treat the old browser numbers and seven-sample tails as descriptive. Do not combine these measurements with the pinned runs from the rebuilt harness.
+这些汇总数据记录于 `357eb23d620bb8ce30fe60c5209f0446014d48c7`，并在 `9ee399dfd4f0e1de5c4c3fa5204c4560d2dc46e3` 中更新。当时没有随结果记录确切的基准测试检出 SHA 和历史原始样本。早期的浏览器脚本使用了宽松的 API 回退，并测量第一行可见的时间。请把旧的浏览器数据和七样本的尾部延迟视为描述性数据。不要把这些测量结果与重建测试工具后的固定版本运行结果混在一起。
 
-### Authenticated HTTP measurements
+### 带认证的 HTTP 测量
 
-Measured on an i7-1185G7 laptop with WSL2, Go 1.27.4, bundled SQLite 3.54.1, and
-PostgreSQL 16.15. The Go process used two logical processors and a 4 GiB soft
-heap limit. The database processes and host were not cgroup-constrained.
+测量环境：一台 i7-1185G7 笔记本，WSL2、Go 1.27.4、内置 SQLite 3.54.1 以及
+PostgreSQL 16.15。Go 进程使用两个逻辑处理器和 4 GiB 的软堆内存上限。
+数据库进程和主机都没有受 cgroup 限制。
 
-Each fixture had 20 inbounds and 5 memberships per distinct client. The 1,000,
-10,000, 54,000, and 108,000 cases each ran seven alternating samples for each
-route and cache state with zero request errors. Cold runs invalidated the slim
-settings projection before every request. Warm runs primed both routes.
-The fixture checks exact membership counts, disabled-inbound zero, unknown
-online coverage, and the absence of member projections in summary responses.
+每个测试夹具有 20 个入站，每个不同的客户端有 5 个成员关系。1,000、
+10,000、54,000 和 108,000 四种用例，每个路由和缓存状态各交替运行七个样本，
+请求错误为零。冷运行在每次请求前都使 slim settings 投影失效；热运行预先预热了两个路由。
+测试夹具会检查精确的成员关系数量、禁用入站为零、未知的在线覆盖情况，
+以及摘要响应中不存在成员投影。
 
-| Engine     | Memberships | Decoded bytes, legacy / summary | Gzip bytes, legacy / summary |
-| ---------- | ----------: | ------------------------------: | ---------------------------: |
-| SQLite     |      54,000 |             17,640,115 / 11,458 |                486,074 / 708 |
-| PostgreSQL |      54,000 |             17,640,115 / 11,458 |                486,027 / 711 |
-| SQLite     |     108,000 |             35,325,115 / 11,458 |                954,621 / 708 |
-| PostgreSQL |     108,000 |             35,325,115 / 11,458 |                954,581 / 711 |
+| 引擎       | 成员关系数 | 解码后字节数，旧版 / 摘要 | Gzip 字节数，旧版 / 摘要 |
+| ---------- | ---------: | ------------------------: | -----------------------: |
+| SQLite     |     54,000 |       17,640,115 / 11,458 |            486,074 / 708 |
+| PostgreSQL |     54,000 |       17,640,115 / 11,458 |            486,027 / 711 |
+| SQLite     |    108,000 |       35,325,115 / 11,458 |            954,621 / 708 |
+| PostgreSQL |    108,000 |       35,325,115 / 11,458 |            954,581 / 711 |
 
-| Engine     | Memberships | Cache | Legacy HTTP p50 / p95 / p99, ms | Summary HTTP p50 / p95 / p99, ms |
-| ---------- | ----------: | ----- | ------------------------------: | -------------------------------: |
-| SQLite     |      54,000 | Cold  |     1047.67 / 1261.93 / 1261.93 |         712.32 / 795.22 / 795.22 |
-| SQLite     |      54,000 | Warm  |        559.77 / 648.15 / 648.15 |         284.14 / 313.32 / 313.32 |
-| PostgreSQL |      54,000 | Cold  |     1092.87 / 1234.09 / 1234.09 |       842.49 / 1018.87 / 1018.87 |
-| PostgreSQL |      54,000 | Warm  |        689.84 / 834.81 / 834.81 |         364.54 / 377.89 / 377.89 |
-| SQLite     |     108,000 | Cold  |     2000.03 / 2782.26 / 2782.26 |      1471.86 / 2182.54 / 2182.54 |
-| SQLite     |     108,000 | Warm  |     1183.81 / 1429.39 / 1429.39 |         586.41 / 690.63 / 690.63 |
-| PostgreSQL |     108,000 | Cold  |     2496.99 / 2586.56 / 2586.56 |      1908.68 / 2157.79 / 2157.79 |
-| PostgreSQL |     108,000 | Warm  |     1437.87 / 1622.90 / 1622.90 |       671.49 / 1022.03 / 1022.03 |
+| 引擎       | 成员关系数 | 缓存 | 旧版 HTTP p50 / p95 / p99，ms | 摘要 HTTP p50 / p95 / p99，ms |
+| ---------- | ---------: | ---- | ----------------------------: | ----------------------------: |
+| SQLite     |     54,000 | 冷   |   1047.67 / 1261.93 / 1261.93 |      712.32 / 795.22 / 795.22 |
+| SQLite     |     54,000 | 热   |      559.77 / 648.15 / 648.15 |      284.14 / 313.32 / 313.32 |
+| PostgreSQL |     54,000 | 冷   |   1092.87 / 1234.09 / 1234.09 |    842.49 / 1018.87 / 1018.87 |
+| PostgreSQL |     54,000 | 热   |      689.84 / 834.81 / 834.81 |      364.54 / 377.89 / 377.89 |
+| SQLite     |    108,000 | 冷   |   2000.03 / 2782.26 / 2782.26 |   1471.86 / 2182.54 / 2182.54 |
+| SQLite     |    108,000 | 热   |   1183.81 / 1429.39 / 1429.39 |      586.41 / 690.63 / 690.63 |
+| PostgreSQL |    108,000 | 冷   |   2496.99 / 2586.56 / 2586.56 |   1908.68 / 2157.79 / 2157.79 |
+| PostgreSQL |    108,000 | 热   |   1437.87 / 1622.90 / 1622.90 |    671.49 / 1022.03 / 1022.03 |
 
-At 54,000 memberships, warm p95 time to first byte fell from 572.21 to
-313.20 ms on SQLite and from 739.74 to 377.81 ms on PostgreSQL. SQL calls
-rose from 38 to 40, including the two quota-warning setting reads. The
-summary still materializes membership-scale inputs server-side. Seven samples
-put both p95 and p99 at the maximum and cannot establish production tail latency.
+在 54,000 个成员关系时，热 p95 首字节时间在 SQLite 上从 572.21 ms 降到
+313.20 ms，在 PostgreSQL 上从 739.74 ms 降到 377.81 ms。SQL 调用次数
+从 38 次增加到 40 次，其中包括两次读取配额警告设置。摘要仍然会在服务端物化
+与成员关系规模相当的输入。七个样本使 p95 和 p99 都落在最大值上，无法据此确定生产环境的尾部延迟。
 
-### Browser replay with delayed Hosts
+### 带延迟 Hosts 的浏览器回放
 
-Chrome replayed the recorded 54,000-membership bodies against both frontends
-served by local Vite development servers. Hosts was delayed by 5 seconds, the
-mobile fixture applied RTL explicitly, and each variant had a warm-up followed
-by three alternating measured navigations. These are UI readiness measurements
-with replayed API bodies and an injected delay.
+Chrome 针对两个由本地 Vite 开发服务器提供的前端，回放了录制的 54,000 成员关系响应体。
+Hosts 请求被延迟 5 秒，移动端测试夹具显式启用了 RTL，每个变体先预热一次，
+然后交替进行三次测量导航。这些是使用回放 API 响应体并注入延迟得到的 UI 就绪测量结果。
 
-| Scenario                        | First visible rows p50, legacy / summary | Initial API calls, legacy / summary | Summary rows before Hosts |
-| ------------------------------- | ---------------------------------------: | ----------------------------------: | ------------------------: |
-| Desktop, English, dark          |                        7.826 s / 3.035 s |                              11 / 7 |                    3 of 3 |
-| Mobile, Persian RTL, ultra-dark |                        7.859 s / 2.584 s |                              11 / 7 |                    3 of 3 |
+| 场景                       | 首批可见行 p50，旧版 / 摘要 | 初始 API 调用数，旧版 / 摘要 | Hosts 之前的摘要行数 |
+| -------------------------- | --------------------------: | ---------------------------: | -------------------: |
+| 桌面端，英文，深色         |           7.826 s / 3.035 s |                       11 / 7 |                3 / 3 |
+| 移动端，波斯语 RTL，超深色 |           7.859 s / 2.584 s |                       11 / 7 |                3 / 3 |
 
-Legacy rows became visible after Hosts in all six measured navigations. The
-candidate made no client identity or legacy list requests before its first
-rows. Chromium reported median long-task counts of 12 / 6 on desktop and
-11 / 5 on mobile for legacy / summary, respectively.
+在全部六次测量导航中，旧版的行都是在 Hosts 之后才变为可见。候选版本在显示第一批行
+之前没有发出任何客户端身份请求或旧版列表请求。Chromium 报告的长任务数中位数
+（旧版 / 摘要）在桌面端为 12 / 6，在移动端为 11 / 5。
 
-### Foreground and accounting contention
+### 前台操作与流量计量的竞争
 
-The warmed 54,000-membership fixture offered two concurrent authenticated
-readers per batch while an administrator changed an inbound's subscription
-sort index and the normal local writer accounted for one client. It ran seven
-alternating batches per route with the Go process pinned to two logical CPUs.
-Both engines ended at exactly 1,332 uploaded and 6,943 downloaded bytes for the
-accounted client, matching all 14 committed increments.
+预热后的 54,000 成员关系测试夹具每批提供两个并发的带认证读者，同时由管理员修改
+某个入站的订阅排序索引，并由正常的本地写入器为一个客户端计量流量。每个路由交替运行七批，
+Go 进程被固定在两个逻辑 CPU 上。两种引擎最终都精确得到该计量客户端的 1,332 字节上传和
+6,943 字节下载，与全部 14 次已提交的增量一致。
 
-| Engine     | Operation           | Legacy p50 / p95 / p99, ms | Summary p50 / p95 / p99, ms |
-| ---------- | ------------------- | -------------------------: | --------------------------: |
-| SQLite     | Foreground mutation |   181.26 / 223.32 / 223.32 |    174.17 / 205.02 / 205.02 |
-| SQLite     | Local accounting    |   156.52 / 166.35 / 166.35 |    135.48 / 155.60 / 155.60 |
-| PostgreSQL | Foreground mutation |    40.67 / 102.14 / 102.14 |       40.65 / 86.84 / 86.84 |
-| PostgreSQL | Local accounting    |   117.71 / 236.44 / 236.44 |     65.98 / 167.24 / 167.24 |
+| 引擎       | 操作         | 旧版 p50 / p95 / p99，ms | 摘要 p50 / p95 / p99，ms |
+| ---------- | ------------ | -----------------------: | -----------------------: |
+| SQLite     | 前台修改     | 181.26 / 223.32 / 223.32 | 174.17 / 205.02 / 205.02 |
+| SQLite     | 本地流量计量 | 156.52 / 166.35 / 166.35 | 135.48 / 155.60 / 155.60 |
+| PostgreSQL | 前台修改     |  40.67 / 102.14 / 102.14 |    40.65 / 86.84 / 86.84 |
+| PostgreSQL | 本地流量计量 | 117.71 / 236.44 / 236.44 |  65.98 / 167.24 / 167.24 |
 
-An initial unpinned run overlapped browser development-server startup and
-showed SQLite foreground p95 of 377.47 / 799.97 ms. That increase did not recur
-in the warmed, CPU-pinned run. Both runs exercised the normal local traffic
-writer with exact accounting. A sustained master/receiver load, SQL execution
-plans and row counts, and long-duration process RSS remain separate acceptance
-checks.
+最初一次未固定 CPU 的运行与浏览器开发服务器的启动时间重叠，
+SQLite 前台 p95 为 377.47 / 799.97 ms。这一升高在预热且固定 CPU 的运行中没有再出现。
+两次运行都使用了正常的本地流量写入器并进行精确计量。持续的主面板/接收端负载、SQL 执行
+计划和行数，以及长时间的进程 RSS，仍是单独的验收检查项。
 
-The service benchmark smoke cases ran one measured iteration at 1,000
-clients. The shared stats fixture allocated 2,298,752 / 2,416,104 bytes per
-operation for legacy / summary, with 39,992 / 22,989 allocations. The
-warm slim-settings fixture encoded 140,777 / 1,121 response bytes and took
-8.29 / 10.73 ms. These single-iteration probes check the benchmark paths.
+服务基准测试的冒烟用例在 1,000 个客户端下运行了一次测量迭代。共享统计测试夹具每次操作
+分配 2,298,752 / 2,416,104 字节（旧版 / 摘要），分配次数为 39,992 / 22,989。
+热 slim-settings 测试夹具编码出 140,777 / 1,121 字节的响应，耗时
+8.29 / 10.73 ms。这些单次迭代探针用于检查基准测试路径本身。
 
-Focused SQLite and PostgreSQL service/controller tests, targeted Go race
-checks, frontend type checking, browser replay, and the PostgreSQL node
-accounting regressions passed. The integrated panel and pinned Xray also
-passed the two-panel restart test and the new-master/new-node snapshot
-compatibility case. The three older-binary cases were skipped because the
-baseline binary was unavailable.
+针对 SQLite 和 PostgreSQL 的服务/控制器测试、有针对性的 Go 竞态检查、前端类型检查、
+浏览器回放以及 PostgreSQL 节点流量计量回归测试均已通过。集成后的面板和固定版本的 Xray
+也通过了双面板重启测试，以及新主面板/新节点的快照兼容性用例。三个旧版二进制用例
+因缺少基线二进制文件而被跳过。

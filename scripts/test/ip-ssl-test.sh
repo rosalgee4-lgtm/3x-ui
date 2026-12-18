@@ -62,9 +62,9 @@ ADDRESSES="$(row '2001:4860::1')"$'\n'"$(row '2606:4700::2')"
 same "$(ip_ssl_select_ipv6 1 '' <<< $'2\ny')" '2606:4700::2' 'select just one of multiple addresses'
 ADDRESSES=''
 same "$(ip_ssl_select_ipv6 1 '' <<< $'bad:ip\n2606:4700::2' 2>"$TEMP/manual-error")" '2606:4700::2' 'invalid manual input is retried'
-grep -q 'Invalid public IPv6' "$TEMP/manual-error" || fail 'invalid manual input was silently skipped'
+grep -q '无效的公网 IPv6' "$TEMP/manual-error" || fail 'invalid manual input was silently skipped'
 same "$(ip_ssl_select_ipv6 0 '' </dev/null)" '' 'unattended mode skips detection without explicit configuration'
 same "$(ip_ssl_select_ipv6 0 '2606:4700::2' </dev/null)" '2606:4700::2' 'unattended explicit override'
 if ip_ssl_select_ipv6 0 'bad:ipv6' </dev/null 2>"$TEMP/env-error"; then fail 'invalid environment override accepted'; fi
-grep -q 'Invalid public IPv6' "$TEMP/env-error" || fail 'invalid override has no clear error'
+grep -q '无效的公网 IPv6' "$TEMP/env-error" || fail 'invalid override has no clear error'
 pass 'selection requires consent and retains manual, skip and unattended behavior'

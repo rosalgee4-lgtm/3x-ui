@@ -1,55 +1,54 @@
-# 3x-ui Custom Subscription Templates
+# 3x-ui 自定义订阅模板
 
-3x-ui can render your users' subscription pages from your own custom HTML templates.
+3x-ui 可以使用您自己的自定义 HTML 模板来渲染用户的订阅页面。
 
-## How to use a Custom Template
+## 如何使用自定义模板
 
-1. Go to the 3x-ui panel settings.
-2. Under **Settings → Subscription → Information**, locate the **Sub Theme Directory** field.
-3. Provide the absolute path to the folder containing your template (e.g. `/etc/3x-ui/sub_templates/my-theme/`).
-4. Save the settings.
+1. 打开 3x-ui 面板设置。
+2. 在 **设置 → 订阅 → 信息** 中找到 **订阅主题目录**（Sub Theme Directory）字段。
+3. 填入存放模板的文件夹的绝对路径（例如 `/etc/3x-ui/sub_templates/my-theme/`）。
+4. 保存设置。
 
-> **Note:** 3x-ui does not ship any templates by default. Create your own template folder anywhere
-> on the server, put an `index.html` (or `sub.html`) inside it, and point **Sub Theme Directory** at
-> that absolute path. Leave the field empty to use the default built-in page.
+> **注意：** 3x-ui 默认不附带任何模板。请在服务器上任意位置创建您自己的模板文件夹，
+> 在其中放入 `index.html`（或 `sub.html`），然后把 **订阅主题目录** 指向该绝对路径。
+> 将该字段留空即使用内置的默认页面。
 
-## Creating a Template
+## 创建模板
 
-A custom template must be an HTML file named `index.html` or `sub.html` located within the directory you specified in the settings.
-The panel uses standard Go `html/template` to render the subscription page.
+自定义模板必须是一个名为 `index.html` 或 `sub.html` 的 HTML 文件，并放在您于设置中指定的目录里。
+面板使用标准的 Go `html/template` 渲染订阅页面。
 
-### Available Variables
+### 可用变量
 
-When rendering the template, the following variables are injected into the template context (`{{ .variable }}`):
+渲染模板时，以下变量会被注入模板上下文（`{{ .variable }}`）：
 
-- `{{ .sId }}`: Subscription ID (UUID).
-- `{{ .enabled }}`: Whether the subscription/client is enabled (boolean).
-- `{{ .isOnline }}`: Whether the subscription's client has a live connection right now (boolean). Computed from the panel's online-client tracking (local Xray plus any remote nodes) at render time.
-- `{{ .download }}`: Formatted download traffic (e.g. "2.5 GB").
-- `{{ .upload }}`: Formatted upload traffic.
-- `{{ .total }}`: Formatted total traffic limit.
-- `{{ .used }}`: Formatted used traffic (download + upload).
-- `{{ .remained }}`: Formatted remaining traffic.
-- `{{ .expire }}`: Expiration time as an int64 Unix timestamp in **seconds** (`0` means never). Multiply by 1000 for a JavaScript `Date`.
-- `{{ .lastOnline }}`: Last online time as an int64 Unix timestamp in **milliseconds** (`0` means never seen).
-- `{{ .downloadByte }}`: Download traffic in exact bytes (int64).
-- `{{ .uploadByte }}`: Upload traffic in exact bytes (int64).
-- `{{ .totalByte }}`: Total traffic limit in exact bytes (int64).
-- `{{ .subUrl }}`: The URL of the subscription page.
-- `{{ .subJsonUrl }}`: The URL for the JSON configuration of the subscription.
-- `{{ .subClashUrl }}`: The URL for the Clash/Mihomo configuration.
-- `{{ .subTitle }}`: The subscription title configured in the panel (Subscription → Information). Useful for page branding/headings. May be empty.
-- `{{ .subSupportUrl }}`: The support URL configured in the panel. Useful for a "Contact support" link. May be empty.
-- `{{ .links }}`: A list (slice) of string configurations (VMess, VLESS, etc. URLs). You can loop through them using `{{ range .links }} ... {{ end }}`.
-- `{{ .emails }}`: A list (slice) of client emails, parallel to `links` — the email at index _i_ owns the link at index _i_. May contain duplicates when one client has several links. Under an HWID limit `links` is empty, or holds only the MTProto, WireGuard and AmneziaWG links when `subHwidManualImportOnPage` is on; `emails` still names the subscription's clients, and owners of the configs left out follow after the last listed link.
-- `{{ .announce }}`: The announcement text configured in the panel (Settings → Subscription → Announce). May be empty.
-- `{{ .datepicker }}`: Current calendar format used by the panel (e.g. "gregorian" or "jalali").
+- `{{ .sId }}`：订阅 ID（UUID）。
+- `{{ .enabled }}`：订阅/客户端是否已启用（布尔值）。
+- `{{ .isOnline }}`：该订阅的客户端当前是否有活动连接（布尔值）。在渲染时根据面板的在线客户端跟踪（本地 Xray 以及所有远程节点）计算得出。
+- `{{ .download }}`：格式化后的下载流量（例如 "2.5 GB"）。
+- `{{ .upload }}`：格式化后的上传流量。
+- `{{ .total }}`：格式化后的总流量限额。
+- `{{ .used }}`：格式化后的已用流量（下载 + 上传）。
+- `{{ .remained }}`：格式化后的剩余流量。
+- `{{ .expire }}`：到期时间，int64 类型的 Unix 时间戳，单位为**秒**（`0` 表示永不过期）。用于 JavaScript `Date` 时需乘以 1000。
+- `{{ .lastOnline }}`：最后在线时间，int64 类型的 Unix 时间戳，单位为**毫秒**（`0` 表示从未在线）。
+- `{{ .downloadByte }}`：精确到字节的下载流量（int64）。
+- `{{ .uploadByte }}`：精确到字节的上传流量（int64）。
+- `{{ .totalByte }}`：精确到字节的总流量限额（int64）。
+- `{{ .subUrl }}`：订阅页面的 URL。
+- `{{ .subJsonUrl }}`：该订阅 JSON 配置的 URL。
+- `{{ .subClashUrl }}`：Clash/Mihomo 配置的 URL。
+- `{{ .subTitle }}`：面板中配置的订阅标题（订阅 → 信息）。适合用作页面品牌或标题。可能为空。
+- `{{ .subSupportUrl }}`：面板中配置的支持 URL。适合用作“联系支持”链接。可能为空。
+- `{{ .links }}`：由配置字符串（VMess、VLESS 等 URL）组成的列表（slice）。可以用 `{{ range .links }} ... {{ end }}` 遍历。
+- `{{ .emails }}`：由客户端邮箱组成的列表（slice），与 `links` 一一对应——下标为 _i_ 的邮箱拥有下标为 _i_ 的链接。当一个客户端有多个链接时可能出现重复。在 HWID 限制下，`links` 为空；若开启了 `subHwidManualImportOnPage`，则只包含 MTProto、WireGuard 和 AmneziaWG 链接。`emails` 仍会列出该订阅的所有客户端，被省略配置的所有者排在最后一个已列出链接之后。
+- `{{ .announce }}`：面板中配置的公告文本（设置 → 订阅 → 公告）。可能为空。
+- `{{ .datepicker }}`：面板当前使用的日历格式（例如 "gregorian" 或 "jalali"）。
 
-## Live Status JSON (`?format=info`)
+## 实时状态 JSON（`?format=info`）
 
-Every subscription URL also answers `GET <sub URL>?format=info` with the same view-model as JSON —
-minus `links`, and with `emails` deduplicated — so a template can poll it and update usage or
-online status live without reloading the page:
+每个订阅 URL 也会响应 `GET <sub URL>?format=info`，以 JSON 形式返回同一个视图模型——
+其中不含 `links`，且 `emails` 已去重——因此模板可以轮询它，在不刷新页面的情况下实时更新用量或在线状态：
 
 ```json
 {
@@ -64,7 +63,7 @@ online status live without reloading the page:
 }
 ```
 
-Example polling snippet for a template:
+模板中的轮询示例代码：
 
 ```html
 <span id="status"></span>

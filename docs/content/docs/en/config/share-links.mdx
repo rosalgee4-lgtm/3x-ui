@@ -19,6 +19,10 @@ as v2rayNG, Hiddify, and Mihomo import these links to configure themselves.
 | `tg://proxy`   | `tg://proxy?server=…&port=…&secret=…` (MTProto)                 |
 | `tuic://`      | `tuic://<uuid>:<password>@<host>:<port>?<params>#<remark>` (TUIC v5) |
 | `masque://`    | `masque://<host>:<port>?<params>#<remark>` (v2rayNG form; the client login rides the `headers` param) |
+| `anytls://`    | `anytls://<password>@<host>:<port>/?security=tls\|reality&<params>#<remark>` — see [AnyTLS](/docs/config/anytls) |
+| `naive+https://` | `naive+https://<uuid>:<password>@<host>:<port>/?sni=…#<remark>` — see [NaiveProxy](/docs/config/naiveproxy) |
+| `juicity://`   | `juicity://<uuid>:<password>@<host>:<port>?<params>#<remark>` — see [Juicity](/docs/config/juicity) |
+| `snell://`     | `snell://<psk>@<host>:<port>?version=…&obfs=…&udp=true#<remark>` (no official scheme; the form subscription converters accept) — see [Snell](/docs/config/snell) |
 
 The query parameters carry the transport and security settings — `security`,
 `sni`, `fp`, `pbk`, `sid`, `spx`, `flow`, `type`, `path`, `host`, `alpn`, and

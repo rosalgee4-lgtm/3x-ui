@@ -18,6 +18,10 @@ icon: Link
 | `hysteria2://` | `hysteria2://<auth>@<host>:<port>?<params>#<remark>`            |
 | `tg://proxy`   | `tg://proxy?server=…&port=…&secret=…` (MTProto)                 |
 | `masque://`    | `masque://<host>:<port>?<params>#<remark>`（v2rayNG 格式；客户端凭据放在 `headers` 参数中） |
+| `anytls://`    | `anytls://<password>@<host>:<port>/?security=tls\|reality&<params>#<remark>`——参见 [AnyTLS](/docs/config/anytls) |
+| `naive+https://` | `naive+https://<uuid>:<password>@<host>:<port>/?sni=…#<remark>`——参见 [NaiveProxy](/docs/config/naiveproxy) |
+| `juicity://`   | `juicity://<uuid>:<password>@<host>:<port>?<params>#<remark>`——参见 [Juicity](/docs/config/juicity) |
+| `snell://`     | `snell://<psk>@<host>:<port>?version=…&obfs=…&udp=true#<remark>`（没有官方格式，采用订阅转换工具接受的形式）——参见 [Snell](/docs/config/snell) |
 
 查询参数承载传输和安全设置——`security`、`sni`、`fp`、`pbk`、`sid`、`spx`、`flow`、
 `type`、`path`、`host`、`alpn` 等。

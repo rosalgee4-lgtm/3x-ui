@@ -28,5 +28,5 @@ socat() {
     command socat "$@"
 }
 if ip_ssl_prepare_listener acme_version "$port" '2001:4860::1' 2>"$TEMP/no-ipv6"; then fail 'unavailable IPv6 listener accepted'; fi
-grep -q 'IPv4 and IPv6' "$TEMP/no-ipv6" || fail 'dual-stack failure has no clear diagnostic'
+grep -q 'IPv4 和 IPv6' "$TEMP/no-ipv6" || fail 'dual-stack failure has no clear diagnostic'
 printf 'PASS: unavailable IPv6 does not silently fall back to IPv4\n'

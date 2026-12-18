@@ -1,33 +1,33 @@
-# Capturing the Real Client IP
+# 获取真实客户端 IP
 
-When an Xray inbound sits behind an intermediary — a CDN like Cloudflare, an L4 tunnel/relay,
-or another panel — the IP that Xray sees is the **intermediary's** address, not the visitor's.
-That intermediary IP is what shows up in the panel's online/IP view and what the per-client
-**IP limit** counts against, which makes both useless behind a proxy.
+当 Xray 入站位于某个中间层之后——例如 Cloudflare 这样的 CDN、L4 隧道/中继，或者另一个面板——
+Xray 看到的 IP 是**中间层**的地址，而不是访问者的地址。
+面板的在线/IP 视图中显示的就是这个中间层 IP，按客户端的 **IP 限制**也以它计数，
+因此在代理之后这两项功能都会失效。
 
-Xray-core can recover the real visitor IP. 3x-ui exposes the two mechanisms in the inbound form
-and feeds the recovered IP into the same pipeline that drives IP-limit enforcement, the online
-list, and multi-node sync — so once it is set, everything downstream just works.
+Xray-core 可以恢复真实的访问者 IP。3x-ui 在入站表单中提供了这两种机制，
+并把恢复出的 IP 送入驱动 IP 限制、在线列表和多节点同步的同一条处理流程——
+因此只要设置好，下游的一切都会自动正常工作。
 
-## Where to set it
+## 在哪里设置
 
-Open an inbound → **Transport / Stream Settings** → enable **Sockopt** → use the
-**Real client IP** preset selector:
+打开一个入站 → **传输 / 流设置（Stream Settings）** → 启用 **Sockopt** → 使用
+**真实客户端 IP** 预设选择器：
 
-| Preset                          | What it does                                                | Use for                                                                 |
-| ------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Off / direct**                | Clears both fields.                                         | Inbound reachable directly by clients.                                  |
-| **Cloudflare CDN**              | Sets `sockopt.trustedXForwardedFor = ["CF-Connecting-IP"]`. | WebSocket / HTTPUpgrade / XHTTP behind Cloudflare's CDN (orange cloud). |
-| **L4 relay / Spectrum (PROXY)** | Sets `acceptProxyProtocol = true`.                          | An L4 tunnel/relay in front, or Cloudflare **Spectrum**.                |
+| 预设                           | 作用                                                         | 适用场景                                                                |
+| ------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| **关闭 / 直连**                | 清空两个字段。                                               | 客户端可直接访问的入站。                                                |
+| **Cloudflare CDN**             | 设置 `sockopt.trustedXForwardedFor = ["CF-Connecting-IP"]`。 | 位于 Cloudflare CDN（橙色云朵）之后的 WebSocket / HTTPUpgrade / XHTTP。 |
+| **L4 中继 / Spectrum (PROXY)** | 设置 `acceptProxyProtocol = true`。                          | 前面有 L4 隧道/中继，或使用 Cloudflare **Spectrum**。                   |
 
-The raw `Proxy Protocol` switch and `Trusted X-Forwarded-For` list stay visible below the preset
-selector for manual / advanced tuning — the presets just fill them in for you.
+原始的 `Proxy Protocol` 开关和 `可信 X-Forwarded-For` 列表仍显示在预设选择器下方，
+供手动/高级调整——预设只是替您填好它们。
 
-## Scenario 1 — Cloudflare CDN
+## 场景 1 — Cloudflare CDN
 
-Cloudflare's CDN (the orange cloud) forwards the visitor's IP in the `CF-Connecting-IP` request
-header. Xray reads it when the transport is **WebSocket**, **HTTPUpgrade**, or **XHTTP** and
-the header name is listed in `sockopt.trustedXForwardedFor`.
+Cloudflare 的 CDN（橙色云朵）会在 `CF-Connecting-IP` 请求头中转发访问者的 IP。
+当传输方式为 **WebSocket**、**HTTPUpgrade** 或 **XHTTP**，且该请求头名称列在
+`sockopt.trustedXForwardedFor` 中时，Xray 就会读取它。
 
 ```json
 "streamSettings": {
@@ -36,18 +36,17 @@ the header name is listed in `sockopt.trustedXForwardedFor`.
 }
 ```
 
-Pick the **Cloudflare CDN** preset. You can add `X-Real-IP`, `True-Client-IP`, or `X-Client-IP`
-to the list if a different upstream uses those.
+选择 **Cloudflare CDN** 预设即可。如果其他上游使用 `X-Real-IP`、`True-Client-IP` 或 `X-Client-IP`，
+也可以把它们加入列表。
 
-> This is **not** the same as Cloudflare Spectrum. The free/CDN tier forwards HTTP headers — use
-> this scenario. Spectrum (a TCP/L4 product) can send the PROXY protocol — use Scenario 2.
+> 这与 Cloudflare Spectrum **不是**一回事。免费/CDN 套餐转发的是 HTTP 请求头——请使用本场景。
+> Spectrum（一个 TCP/L4 产品）可以发送 PROXY protocol——请使用场景 2。
 
-## Scenario 2 — L4 tunnel / relay or Cloudflare Spectrum (PROXY protocol)
+## 场景 2 — L4 隧道 / 中继或 Cloudflare Spectrum（PROXY protocol）
 
-For a TCP-level front (HAProxy, gost, nginx `stream`, an Xray dokodemo-door relay, or Cloudflare
-Spectrum), the real IP is carried in the **PROXY protocol** header. Enable
-`acceptProxyProtocol` and make sure the **upstream emits PROXY protocol** — otherwise the
-connection will fail.
+对于 TCP 层的前置（HAProxy、gost、nginx `stream`、Xray dokodemo-door 中继或 Cloudflare
+Spectrum），真实 IP 携带在 **PROXY protocol** 头中。请启用
+`acceptProxyProtocol`，并确保**上游会发送 PROXY protocol**——否则连接会失败。
 
 ```json
 "streamSettings": {
@@ -56,53 +55,50 @@ connection will fail.
 }
 ```
 
-Pick the **L4 relay / Spectrum (PROXY)** preset. Works on TCP/RAW, WebSocket, HTTPUpgrade, gRPC
-and XHTTP; **not** on mKCP. The front must be configured to send the header, e.g.:
+选择 **L4 中继 / Spectrum (PROXY)** 预设即可。适用于 TCP/RAW、WebSocket、HTTPUpgrade、gRPC
+和 XHTTP；**不**适用于 mKCP。前置必须配置为发送该头部，例如：
 
-- **HAProxy**: `server backend 127.0.0.1:443 send-proxy` (or `send-proxy-v2`).
-- **nginx** (`stream {}` block): `proxy_protocol on;` on the `server`, and on the upstream side
-  `proxy_protocol on;` in the `server` that connects to Xray.
+- **HAProxy**：`server backend 127.0.0.1:443 send-proxy`（或 `send-proxy-v2`）。
+- **nginx**（`stream {}` 块）：在 `server` 上设置 `proxy_protocol on;`，并在上游一侧
+  连接 Xray 的 `server` 中设置 `proxy_protocol on;`。
 
-## Transport support matrix
+## 传输方式支持矩阵
 
-| Mechanism                       | TCP/RAW | mKCP | WebSocket | gRPC | HTTPUpgrade | XHTTP |
-| ------------------------------- | :-----: | :--: | :-------: | :--: | :---------: | :---: |
-| `trustedXForwardedFor` (header) |    –    |  –   |    ✅     |  –   |     ✅      |  ✅   |
-| `acceptProxyProtocol` (PROXY)   |   ✅    |  –   |    ✅     |  ✅  |     ✅      |  ✅   |
+| 机制                             | TCP/RAW | mKCP | WebSocket | gRPC | HTTPUpgrade | XHTTP |
+| -------------------------------- | :-----: | :--: | :-------: | :--: | :---------: | :---: |
+| `trustedXForwardedFor`（请求头） |    –    |  –   |    ✅     |  –   |     ✅      |  ✅   |
+| `acceptProxyProtocol`（PROXY）   |   ✅    |  –   |    ✅     |  ✅  |     ✅      |  ✅   |
 
-The form shows a warning when you select a preset that the current transport cannot honor.
+当您选择的预设无法被当前传输方式支持时，表单会显示警告。
 
-> **Use one, not both.** `acceptProxyProtocol` and `trustedXForwardedFor` are independent — the
-> first reads the real IP from the L4 PROXY header, the second from an HTTP request header. On
-> WebSocket / HTTPUpgrade / XHTTP, xray applies the HTTP header _last_, so a stale
-> `trustedXForwardedFor` would override (and defeat) a PROXY-protocol setup. The presets are
-> mutually exclusive and clear the other field for you; only mix them by hand if you know your
-> upstream chain needs it.
+> **二选一，不要同时使用。** `acceptProxyProtocol` 和 `trustedXForwardedFor` 相互独立——
+> 前者从 L4 PROXY 头读取真实 IP，后者从 HTTP 请求头读取。在
+> WebSocket / HTTPUpgrade / XHTTP 上，xray 会**最后**才应用 HTTP 请求头，因此一个残留的
+> `trustedXForwardedFor` 会覆盖（并破坏）PROXY protocol 配置。预设之间互斥，
+> 会替您清空另一个字段；只有在确定上游链路需要时，才手动混用两者。
 
-## Multi-node
+## 多节点
 
-No extra configuration is needed. The inbound's `streamSettings` (including these sockopt
-fields) is pushed to child nodes verbatim, so the node's Xray records the real IP, and the
-parent panel pulls each node's per-client IPs roughly every 10 seconds. The real visitor IP
-shows up on the parent automatically.
+无需额外配置。入站的 `streamSettings`（包括这些 sockopt 字段）会原样推送到子节点，
+因此节点上的 Xray 会记录真实 IP，父面板大约每 10 秒拉取一次各节点的按客户端 IP。
+真实的访问者 IP 会自动显示在父面板上。
 
-Reports retain each address's newest timestamp within the 30-minute retention window.
-Flat and per-node IP blobs use a stable timestamp-ascending order, with IP text breaking
-ties, so equivalent reports preserve the same bytes and skip redundant writes. Flat-row
-merges use compare-and-set retries to preserve concurrent observations; advancing a
-timestamp remains a real change. GUID attribution stays separate from the flat union.
+上报内容会保留每个地址在 30 分钟保留窗口内的最新时间戳。
+扁平 IP 数据和按节点 IP 数据都使用稳定的按时间戳升序排列，时间戳相同时按 IP 文本排序，
+因此等价的上报会保持字节完全一致，从而跳过多余的写入。扁平行的合并使用
+比较并交换（compare-and-set）重试来保留并发的观测结果；推进时间戳仍算作真正的变更。
+GUID 归属与扁平并集保持分离。
 
-## Security note
+## 安全提示
 
-Both `acceptProxyProtocol` and `trustedXForwardedFor` are **server-side only** — they are
-stripped from subscription output, so they never reach clients. Only enable
-`trustedXForwardedFor` when the inbound is genuinely behind a trusted proxy that sets the
-header; otherwise a client could spoof the header and forge its own source IP.
+`acceptProxyProtocol` 和 `trustedXForwardedFor` 都**仅在服务端生效**——它们会从订阅输出中被剔除，
+因此永远不会下发到客户端。只有当入站确实位于一个会设置该请求头的可信代理之后时，才启用
+`trustedXForwardedFor`；否则客户端可以伪造该请求头，冒充任意来源 IP。
 
-## Verifying
+## 验证
 
-1. Set the preset and save the inbound.
-2. Inspect the generated Xray config and confirm `streamSettings.sockopt` carries the expected
-   field (`trustedXForwardedFor` or `acceptProxyProtocol`).
-3. Connect through the intermediary, then open the client's IPs / online view in the panel — it
-   should show the real visitor IP rather than the CDN/relay address.
+1. 设置预设并保存入站。
+2. 查看生成的 Xray 配置，确认 `streamSettings.sockopt` 中带有预期的字段
+   （`trustedXForwardedFor` 或 `acceptProxyProtocol`）。
+3. 通过中间层连接，然后在面板中打开该客户端的 IP / 在线视图——
+   它应显示真实的访问者 IP，而不是 CDN/中继的地址。

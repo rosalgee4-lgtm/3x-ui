@@ -1,0 +1,116 @@
+---
+title: Snell
+description: 在 3x-ui 中配置 Snell v4/v5 入站——每个客户端一个 PSK、可选的 simple-obfs、UDP 转发、分享链接以及 Clash/mihomo 导出。
+icon: Snail
+---
+
+**Snell** 是一种以预共享密钥（**PSK**）加密的代理协议。3x-ui 在 **TCP** 端口上提供 **Snell v4 和 v5**，为每个客户端
+分配独立的 PSK，并可用 **simple-obfs**（`http` 或 `tls`）对连接进行伪装。Snell 自带加密，因此该入站不使用 TLS 或 REALITY。
+
+<Callout type="info">
+  Xray-core 并未实现 Snell：该入站由面板自己提供。每个通过认证的客户端都会经由一个回环 SOCKS 入站转发进
+  Xray，因此路由规则、出站和按客户端的流量统计都与其他入站完全一致。
+</Callout>
+
+## 设置项
+
+| 字段 | 存储位置 | 说明 |
+| --- | --- | --- |
+| **端口** | `port` | Snell 监听的 TCP 端口。 |
+| **安全** | `streamSettings.security` | 必须为 `none`。保存 TLS 或 REALITY 会被拒绝。 |
+| **版本** | `settings.version` | `4`（默认）或 `5`。关于 v5 请看下面的说明。 |
+| **混淆** | `settings.obfs` | 留空（不混淆，默认）、`http` 或 `tls`——即 simple-obfs。客户端必须使用相同的模式。 |
+| **混淆主机名** | `settings.obfsHost` | 开启混淆时显示。写入分享链接、用于混淆握手的主机名；服务端并不校验它。留空保存时存为 `bing.com`。 |
+| **UDP 转发** | `settings.udp` | 允许客户端通过此入站转发 UDP（默认开启）。 |
+| — | `settings.log_level` | 此入站的最低日志级别。表单中不显示；如有需要，请在入站 JSON 中编辑。 |
+
+保存时会把实际生效的值写回设置，使分享链接与监听器读取的值保持一致。版本不是 4 或 5、混淆模式不是 `http` 或 `tls` 时，保存会被拒绝。
+
+<Callout type="warn">
+  **Snell v5** 通过**与 v4 兼容的 TCP 协议**提供。Snell v5 的 QUIC 代理模式没有实现，v5 客户端不能依赖该模式。
+</Callout>
+
+## 客户端
+
+每个客户端的**密码**（`settings.clients[].password`）就是它的 **PSK**，并且仅凭 PSK 识别客户端。**邮箱**（1–255 个 UTF-8
+字节）用于在流量统计和 `user` 路由规则中标识该客户端；UUID（`id`）会被保存，但协议本身不使用。流量配额（`totalGB`）、
+到期时间（`expiryTime`）以及启用/禁用与其他入站相同。
+
+<Callout type="warn">
+  同一个 Snell 入站的两个客户端不能使用相同的密码——服务端无法区分它们，因此保存会被拒绝。
+</Callout>
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+打开 **Inbounds → Add**，协议选择 **Snell**，并指定一个 TCP 端口。
+</Step>
+
+<Step>
+### 选择版本、混淆和 UDP
+
+选择 **v4** 或 **v5**，按需选择混淆模式，并决定是否允许转发 UDP。
+</Step>
+
+<Step>
+### 添加客户端
+
+每个客户端需要一个**邮箱**和一个不重复的**密码**，该密码即为它的 PSK。新建客户端时面板会自动生成随机密码。
+</Step>
+
+<Step>
+### 导出
+
+复制客户端的 `snell://` 分享链接或二维码，或者直接下发订阅。
+</Step>
+
+</Steps>
+
+## 分享链接格式
+
+Snell 没有官方的 URI 格式；3x-ui 生成的是订阅转换工具所接受的 `snell://` 形式：
+
+```text
+snell://<psk>@<host>:<port>?version=<4|5>&obfs=<http|tls>&obfs-host=<host>&udp=true#<remark>
+```
+
+只有开启混淆时才会出现 `obfs` 和 `obfs-host`。只有启用 UDP 时才会写入 `udp=true`；转换工具会把缺少 `udp` 视为关闭。
+
+示例：
+
+```text
+snell://s3cret-psk@vpn.example.com:44046?obfs=http&obfs-host=bing.com&udp=true&version=5#alice
+```
+
+## Clash / mihomo
+
+Clash/Mihomo 订阅会把 Snell 入站输出为 `type: snell` 代理：
+
+```yaml title="clash-snell.yaml"
+proxies:
+  - name: "alice"
+    type: snell
+    server: vpn.example.com
+    port: 44046
+    psk: s3cret-psk
+    version: 5
+    udp: true
+    obfs-opts:
+      mode: http
+      host: bing.com
+```
+
+未开启混淆时省略 `obfs-opts`。旧版 Clash 端点（`/clash-legacy/`）不包含 Snell。
+
+## 限制
+
+- 不使用 TLS 或 REALITY；保护来自 Snell 自身的加密以及可选的 simple-obfs。
+- 没有客户端的入站不会打开端口。
+- 仅限本地面板：Snell 入站不能分配给远程节点。
+- 只有入站，没有 Snell 出站。
+- 不包含在 JSON 订阅中；原始链接和 Clash/Mihomo 会包含它。
+- 按客户端的 IP 限制（`limitIp`）对其不生效，与 TUIC 相同。

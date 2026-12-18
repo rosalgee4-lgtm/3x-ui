@@ -21,7 +21,7 @@ called=0; stopped=0
 SSL_HOST=''
 prompt_and_setup_ssl 2053 / 198.51.100.8 > "$TEMP/invalid" 2>&1 || fail 'an invalid XUI_SSL_IPV6 aborted the installer instead of skipping the certificate'
 [[ "$called" == 0 && "$stopped" == 0 ]] || fail 'invalid IPv6 stopped panel or reached issuance'
-grep -q 'Invalid public IPv6' "$TEMP/invalid" || fail 'invalid environment value has no clear diagnostic'
+grep -q '无效的公网 IPv6' "$TEMP/invalid" || fail 'invalid environment value has no clear diagnostic'
 [[ "$SSL_HOST" == 198.51.100.8 ]] || fail 'the installer lost its access host after skipping the certificate'
 unset XUI_SSL_IPV6
 called=0; stopped=0
@@ -30,7 +30,7 @@ prompt_and_setup_ssl 2053 / 198.51.100.900 > "$TEMP/invalid-v4" 2>&1 || fail 'an
 called=0
 prompt_and_setup_ssl 2053 / 198.51.100.8 </dev/null > "$TEMP/unattended" 2>&1
 [[ "$called" == 1 && -z "$captured" ]] || fail 'unattended unset override did not retain IPv4-only issuance'
-if grep -q 'Detecting public IPv6' "$TEMP/unattended"; then fail 'unattended installer detected IPv6 without opt-in'; fi
+if grep -q '正在检测公网 IPv6' "$TEMP/unattended"; then fail 'unattended installer detected IPv6 without opt-in'; fi
 export XUI_SSL_IPV6='2001:4860::1'; called=0
 prompt_and_setup_ssl 2053 / 198.51.100.8 </dev/null > /dev/null
 [[ "$called" == 1 && "$captured" == '2001:4860::1' ]] || fail 'explicit IPv6 override was lost'
@@ -61,7 +61,7 @@ export XUI_SSL_IPV6='2001:4860::1'
 for release in ubuntu alpine; do
     SSL_HOST=''
     prompt_and_setup_ssl 2053 / 198.51.100.8 > "$TEMP/failed" 2>&1 || fail "a failed IP certificate aborted the $release installer: the panel must still be installed over HTTP"
-    grep -q 'IP certificate setup failed' "$TEMP/failed" || fail 'failed issuance was not reported'
+    grep -q 'IP 证书设置失败' "$TEMP/failed" || fail 'failed issuance was not reported'
     [[ "$SSL_HOST" == 198.51.100.8 ]] || fail 'the installer lost its access host after a failed certificate'
 done
 printf 'PASS: a failed IP certificate is reported and the installer carries on on systemd/OpenRC\n'

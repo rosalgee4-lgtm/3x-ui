@@ -184,7 +184,7 @@ fail2ban_mode=install
 		body := scriptFunction(t, script, parent)
 		startCall := function
 		if script == "update.sh" {
-			startCall = `echo -e "${green}Migrating database...${plain}"`
+			startCall = `echo -e "${green}正在迁移数据库...${plain}"`
 			driver += scriptFunction(t, script, "_fail")
 		}
 		start := strings.Index(body, "\n    "+startCall)
@@ -241,10 +241,10 @@ func TestMenuSettingsEndWithoutInputOrServerIP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("settings did not end: %v\n%.400s", err, out)
 	}
-	if n := strings.Count(out, "Invalid IPv4 address"); n != 0 {
+	if n := strings.Count(out, "无效的 IPv4 地址"); n != 0 {
 		t.Errorf("rejected an answer nobody gave %d times", n)
 	}
-	if want := "Access URL: https://panel.example:54321/panel/"; !strings.Contains(out, want) {
+	if want := "访问地址：https://panel.example:54321/panel/"; !strings.Contains(out, want) {
 		t.Errorf("output lacks %q:\n%s", want, out)
 	}
 }
@@ -349,7 +349,7 @@ func TestScriptConfigRejectsUnreadableSettings(t *testing.T) {
 		for _, mode := range []string{"failure", "empty", "missing_field", "malformed", "duplicate", "diagnostic"} {
 			t.Run(script+"/"+mode, func(t *testing.T) {
 				dir, out, err := runScriptConfig(t, script, "/", true, mode, 1, false)
-				if err == nil || !strings.Contains(out, "Unable to read webBasePath") {
+				if err == nil || !strings.Contains(out, "无法读取 Web 根路径（webBasePath）") {
 					t.Errorf("settings read should stop with an actionable error; got %v\n%s", err, out)
 				}
 				for name, want := range map[string]string{"path": "/", "username": "admin", "password": "admin", "writes": "", "restarts": ""} {
@@ -366,7 +366,7 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 	for _, script := range []string{"install.sh", "update.sh"} {
 		t.Run(script, func(t *testing.T) {
 			dir, out, err := runScriptConfig(t, script, "/a/", true, "failure", 1, true)
-			if err != nil || !strings.Contains(out, "Unable to read webBasePath") {
+			if err != nil || !strings.Contains(out, "无法读取 Web 根路径（webBasePath）") {
 				t.Errorf("service setup should continue after the settings warning: %v\n%s", err, out)
 			}
 			wantLifecycle, wantServices := "migrate\nfail2ban\nunit\n", "daemon-reload\nenable x-ui\nstart x-ui\n"
@@ -404,7 +404,7 @@ func TestInstallerSSLFailureKeepsServiceSetup(t *testing.T) {
 
 func TestInstallMigrationFailurePreventsServiceStart(t *testing.T) {
 	dir, out, err := runScriptConfig(t, "install.sh", "/a/", false, "migration_failure", 1, true)
-	if err == nil || !strings.Contains(out, "Database migration failed") {
+	if err == nil || !strings.Contains(out, "数据库迁移失败") {
 		t.Fatalf("migration failure should abort the update: %v\n%s", err, out)
 	}
 	if got := readScriptState(t, dir, "restarts"); got != "" {
@@ -492,7 +492,7 @@ fake_curl() {
 				out, err := cmd.CombinedOutput()
 				return string(out), err
 			}
-			if out, err := run("1"); err == nil || !strings.Contains(out, "Database migration failed") {
+			if out, err := run("1"); err == nil || !strings.Contains(out, "数据库迁移失败") {
 				t.Fatalf("first update should fail in migration: %v\n%s", err, out)
 			}
 			if unit := readScriptState(t, dir, distro.unit); unit != "old unit\n" {

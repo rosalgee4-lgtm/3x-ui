@@ -140,7 +140,7 @@ expect_port() {
     local actual
     actual=$(awk 'last == "-port" {print; exit} {last = $0}' "$CASE_DIR/settings-args")
     [[ "$actual" == "$1" ]] || { echo "Port $actual, expected $1"; return 1; }
-    grep -Fxq 'Panel Installation Complete!' < <(sed 's/^[[:space:]]*//;s/[[:space:]]*$//' "$CASE_DIR/output")
+    grep -Fxq '面板安装完成！' < <(sed 's/^[[:space:]]*//;s/[[:space:]]*$//' "$CASE_DIR/output")
     [[ -f "$CASE_DIR/result" ]] || return 1
     [[ $(sed -n '3p' "$CASE_DIR/result") == "$1" ]] || return 1
     [[ $(sed -n '1p' "$CASE_DIR/result") == test-user ]] || return 1
@@ -151,7 +151,7 @@ expect_port() {
 expect_failure() {
     [[ "$status" != 0 ]] || { echo 'Configuration unexpectedly succeeded'; return 1; }
     [[ ! -f "$CASE_DIR/result" ]] || return 1
-    ! grep -q 'Panel Installation Complete!\|SSL Certificate Setup\|^ssl$' "$CASE_DIR/output" "$CASE_DIR/events"
+    ! grep -q '面板安装完成！\|SSL 证书设置\|^ssl$' "$CASE_DIR/output" "$CASE_DIR/events"
 }
 
 affirmative() {
@@ -170,7 +170,7 @@ invalid_port() {
     new_case
     run_config $'y\n'"$1"$'\n2053\n'
     expect_port 2053
-    grep -q 'Invalid port' "$CASE_DIR/output"
+    grep -q '端口无效' "$CASE_DIR/output"
     ! grep -q '^random$' "$CASE_DIR/events"
 }
 valid_port() {
@@ -182,7 +182,7 @@ confirmation_retry() {
     new_case
     run_config $'maybe\nyes please\nYES\n2053\n'
     expect_port 2053
-    grep -q 'Please answer yes or no' "$CASE_DIR/output"
+    grep -q '请输入 yes 或 no' "$CASE_DIR/output"
     ! grep -q '^random$' "$CASE_DIR/events"
 }
 busy_port() {
@@ -191,7 +191,7 @@ busy_port() {
     PORT_BACKEND=$1
     run_config $'y\n2053\n2054\n'
     expect_port 2054
-    grep -q 'already in use' "$CASE_DIR/output"
+    grep -q '已被占用' "$CASE_DIR/output"
 }
 random_retry() {
     new_case
@@ -247,7 +247,7 @@ settings_failure() {
     run_config $'y\n2053\n'
     expect_failure
     [[ -f "$CASE_DIR/settings-args" ]]
-    grep -q 'Failed to configure panel settings' "$CASE_DIR/output"
+    grep -q '配置面板设置失败' "$CASE_DIR/output"
 }
 input_eof() {
     new_case

@@ -1,0 +1,103 @@
+---
+title: NaiveProxy
+description: Set up a NaiveProxy inbound in 3x-ui — an HTTPS forward proxy with NaiveProxy padding, its client credentials, share links and limits.
+icon: Globe
+---
+
+**NaiveProxy** tunnels traffic through an ordinary-looking **HTTPS forward proxy**: the client
+opens a TLS connection, authenticates with HTTP proxy credentials and sends `CONNECT` requests,
+and both sides add NaiveProxy's padding to the first frames of each tunnel. The 3x-ui inbound
+accepts `CONNECT` over **HTTP/2** and **HTTP/1.1** on a **TCP** port, always behind **TLS**.
+
+<Callout type="info">
+  Xray-core does not implement NaiveProxy: the panel serves the inbound itself. Each authenticated
+  client is forwarded into Xray through a loopback SOCKS inbound, so routing rules, outbounds and
+  per-client traffic accounting work as they do for any other inbound.
+</Callout>
+
+## Settings
+
+NaiveProxy has no protocol options of its own; everything is in the Security tab.
+
+| Field | Stored as | Description |
+| --- | --- | --- |
+| **Port** | `port` | TCP port of the HTTPS proxy (usually `443`). |
+| **Security** | `streamSettings.security` | Must be `tls`. `none` and `reality` are refused on save. |
+| **TLS** | `streamSettings.tlsSettings` | Certificate and key, SNI and ALPN. See [SSL certificates](/docs/config/ssl-certificates). Without an ALPN list the server offers `h2` and `http/1.1`; `h2` is always added, because stock NaiveProxy clients speak only HTTP/2. |
+| — | `settings.log_level` | Minimum log level of this inbound. Not shown in the form; edit it in the inbound JSON if you need it. |
+
+An enabled inbound is checked on save: an unusable certificate or key is refused instead of
+stopping a working listener.
+
+## Clients
+
+The proxy **username is the client UUID** (`settings.clients[].id`) and the **password is the
+client password** (`settings.clients[].password`). The **Email** (1–255 UTF-8 bytes) names the
+client in traffic statistics and `user` routing rules. Traffic quota (`totalGB`), expiry
+(`expiryTime`) and enable/disable apply as for other inbounds.
+
+<Callout type="info">
+  A request without valid proxy credentials — including a browser or scanner probing the port —
+  gets an ordinary `404` page, as from a web server with nothing at that path.
+</Callout>
+
+## Set it up in the panel
+
+<Steps>
+
+<Step>
+### Add an inbound
+
+Open **Inbounds → Add**, choose protocol **NaiveProxy** and pick a TCP port (e.g. `443`).
+</Step>
+
+<Step>
+### Configure TLS
+
+Give a certificate and key for the domain clients will connect to, and set the SNI to that domain.
+</Step>
+
+<Step>
+### Add clients
+
+Each client needs an **Email**, a **UUID** and a **Password**; the panel generates the UUID and
+password for new clients.
+</Step>
+
+<Step>
+### Export
+
+Copy the client's `naive+https://` share link or QR code, or hand out the subscription.
+</Step>
+
+</Steps>
+
+## Share link format
+
+```text
+naive+https://<uuid>:<password>@<host>:<port>/?sni=<sni>#<remark>
+```
+
+`sni` comes from the TLS settings and is left out when empty. ALPN and fingerprint are not
+written: the scheme itself says HTTP/2 over TLS.
+
+Example:
+
+```text
+naive+https://8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a:s3cret-pass@vpn.example.com:443/?sni=vpn.example.com#alice
+```
+
+## Clash / mihomo
+
+NaiveProxy inbounds are **not** included in Clash/Mihomo subscriptions. Use the share link with a
+client that supports NaiveProxy.
+
+## Limits
+
+- **HTTP/3 (QUIC) is not supported** — only HTTP/2 and HTTP/1.1 `CONNECT` over TCP.
+- `CONNECT` tunnels TCP only; there is no UDP relay.
+- An inbound with no clients does not open its port.
+- Local panel only: a NaiveProxy inbound cannot be assigned to a remote node.
+- Inbound only — there is no NaiveProxy outbound.
+- Not included in JSON subscriptions; raw links carry it.
+- The per-client IP limit (`limitIp`) does not apply, as with TUIC.

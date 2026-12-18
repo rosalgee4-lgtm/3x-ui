@@ -116,7 +116,7 @@ WRAPPER
         return 1
     fi
     grep -q 'retrying install cert' "$temp/retry.log"
-    grep -q 'Staged IP certificate failed' "$temp/retry.log"
+    grep -q '暂存的 IP 证书未通过' "$temp/retry.log"
     cmp "$temp/good.fullchain" "$managed/fullchain.pem"
     cmp "$temp/good.key" "$managed/privkey.pem"
     cmp "$temp/before-retry.conf" "$entry/$ipv4.conf"

@@ -1,34 +1,33 @@
-# Contributing to 3x-ui-docs
+# 为 3x-ui-docs 做贡献
 
-Thanks for helping improve the 3x-ui documentation and product site!
+感谢您帮助改进 3x-ui 的文档与产品站点！
 
-## Prerequisites
+## 前置条件
 
-This project uses **[pnpm](https://pnpm.io)** (not npm — `package-lock.json` is
-gitignored). Install dependencies and start the dev server:
+本项目使用 **[pnpm](https://pnpm.io)**（不要用 npm——`package-lock.json` 已被
+gitignore）。安装依赖并启动开发服务器：
 
 ```bash
 pnpm install
 pnpm dev        # http://localhost:3000
 ```
 
-## Scripts
+## 脚本
 
-| Script           | Description                                           |
-| ---------------- | ----------------------------------------------------- |
-| `pnpm dev`       | Start the dev server                                  |
-| `pnpm build`     | Production build                                      |
-| `pnpm start`     | Serve the production build                            |
-| `pnpm typecheck` | Generate MDX/route types and run `tsc --noEmit`       |
-| `pnpm lint`      | oxlint (`.oxlintrc.json`)                             |
-| `pnpm format`    | Format with oxfmt (`.oxfmtrc.json`)                   |
-| `pnpm test`      | Run unit tests (Vitest) for `lib/xray/*` pure logic   |
-| `pnpm gen:api`   | Generate the API reference from `public/openapi.json` |
+| 脚本             | 说明                                         |
+| ---------------- | -------------------------------------------- |
+| `pnpm dev`       | 启动开发服务器                               |
+| `pnpm build`     | 生产构建                                     |
+| `pnpm start`     | 运行生产构建                                 |
+| `pnpm typecheck` | 生成 MDX/路由类型并运行 `tsc --noEmit`       |
+| `pnpm lint`      | oxlint（`.oxlintrc.json`）                   |
+| `pnpm format`    | 使用 oxfmt 格式化（`.oxfmtrc.json`）         |
+| `pnpm test`      | 为 `lib/xray/*` 纯逻辑运行单元测试（Vitest） |
+| `pnpm gen:api`   | 根据 `public/openapi.json` 生成 API 参考     |
 
-Before opening a pull request, please run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
-`pnpm test` — these are the same checks that CI runs on every PR.
+在提交 pull request 之前，请运行 `pnpm typecheck`、`pnpm lint`、`pnpm format:check` 和
+`pnpm test`——CI 会在每个 PR 上运行完全相同的检查。
 
-## License
+## 许可证
 
-By contributing, you agree that your contributions will be licensed under the
-project's [GPL-3.0](./LICENSE) license.
+提交贡献即表示您同意您的贡献以本项目的 [GPL-3.0](./LICENSE) 许可证授权。

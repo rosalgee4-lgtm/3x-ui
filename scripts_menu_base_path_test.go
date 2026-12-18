@@ -115,31 +115,31 @@ gen_random_string() {
 	}
 	cases := []menuCase{
 		{name: "random", input: "y\n1\ny\n", want: "/AbCdEf0123456789Gh/", writes: 1, restarts: 1, randomCalls: 1},
-		{name: "cancel mode", input: "y\n0\n", message: "Operation canceled"},
-		{name: "empty confirmation", input: "\n", message: "Operation canceled"},
-		{name: "negative confirmation", input: "NO\n", message: "Operation canceled"},
-		{name: "invalid confirmation retries", input: "maybe\nYES\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1, message: "Please answer yes or no"},
-		{name: "invalid selection retries", input: "y\n3\ninvalid\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1, message: "Invalid selection"},
-		{name: "cancel custom confirmation", input: "y\n2\nnew\nn\n", message: "Operation canceled"},
-		{name: "empty custom confirmation", input: "y\n2\nnew\n\n", message: "Operation canceled"},
-		{name: "cancel random confirmation", input: "y\n1\nn\n", randomCalls: 1, message: "Operation canceled"},
-		{name: "same normalized path", input: "y\n2\nold\n", message: "No change is necessary"},
-		{name: "same short normalized path", current: "/a/", input: "y\n2\na\n", message: "No change is necessary"},
+		{name: "cancel mode", input: "y\n0\n", message: "操作已取消"},
+		{name: "empty confirmation", input: "\n", message: "操作已取消"},
+		{name: "negative confirmation", input: "NO\n", message: "操作已取消"},
+		{name: "invalid confirmation retries", input: "maybe\nYES\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1, message: "请输入 yes 或 no"},
+		{name: "invalid selection retries", input: "y\n3\ninvalid\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1, message: "无效的选择"},
+		{name: "cancel custom confirmation", input: "y\n2\nnew\nn\n", message: "操作已取消"},
+		{name: "empty custom confirmation", input: "y\n2\nnew\n\n", message: "操作已取消"},
+		{name: "cancel random confirmation", input: "y\n1\nn\n", randomCalls: 1, message: "操作已取消"},
+		{name: "same normalized path", input: "y\n2\nold\n", message: "无需修改"},
+		{name: "same short normalized path", current: "/a/", input: "y\n2\na\n", message: "无需修改"},
 		{name: "existing root", current: "/", input: "y\n2\na\ny\n", want: "/a/", writes: 1, restarts: 1},
 		{name: "quoted CLI path", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1, spacedCLI: true},
-		{name: "CLI failure", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "failure", failure: true, message: "Failed to update"},
-		{name: "CLI zero-exit failure", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "zero", failure: true, message: "Failed to update"},
-		{name: "CLI reports failure after write", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, updateMode: "write_error", failure: true, message: "Failed to update"},
-		{name: "persistence mismatch", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "no_persistence", failure: true, message: "Could not verify"},
-		{name: "post-write read failure", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_failure", failure: true, message: "Could not verify"},
-		{name: "post-write empty read", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_empty", failure: true, message: "Could not verify"},
-		{name: "post-write getter error", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_diagnostic", failure: true, message: "Could not verify"},
+		{name: "CLI failure", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "failure", failure: true, message: "Web 根路径更新失败"},
+		{name: "CLI zero-exit failure", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "zero", failure: true, message: "Web 根路径更新失败"},
+		{name: "CLI reports failure after write", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, updateMode: "write_error", failure: true, message: "Web 根路径更新失败"},
+		{name: "persistence mismatch", input: "y\n2\nnew\ny\n", writes: 1, updateMode: "no_persistence", failure: true, message: "无法确认已保存的 Web 根路径"},
+		{name: "post-write read failure", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_failure", failure: true, message: "无法确认已保存的 Web 根路径"},
+		{name: "post-write empty read", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_empty", failure: true, message: "无法确认已保存的 Web 根路径"},
+		{name: "post-write getter error", input: "y\n2\nnew\ny\n", want: "/new/", writes: 1, readMode: "post_diagnostic", failure: true, message: "无法确认已保存的 Web 根路径"},
 		{name: "random generator failure", input: "y\n1\ny\n", randomCalls: 1, randomMode: "failure", failure: true},
 		{name: "short random output", input: "y\n1\ny\n", randomCalls: 1, randomValue: "short", failure: true},
-		{name: "EOF confirmation", message: "Operation canceled"},
-		{name: "EOF selection", input: "y\n", message: "Operation canceled"},
-		{name: "EOF custom input", input: "y\n2\n", message: "Operation canceled"},
-		{name: "EOF apply confirmation", input: "y\n2\nnew\n", message: "Operation canceled"},
+		{name: "EOF confirmation", message: "操作已取消"},
+		{name: "EOF selection", input: "y\n", message: "操作已取消"},
+		{name: "EOF custom input", input: "y\n2\n", message: "操作已取消"},
+		{name: "EOF apply confirmation", input: "y\n2\nnew\n", message: "操作已取消"},
 	}
 	for _, answer := range []string{"y", "Y", "yes", "Yes", "YES", "  yEs  "} {
 		cases = append(cases, menuCase{name: "initial " + answer, input: answer + "\n2\nnew\ny\n", want: "/new/", writes: 1, restarts: 1})
@@ -150,10 +150,10 @@ gen_random_string() {
 		cases = append(cases, menuCase{name: "custom " + path, input: "y\n2\n" + path + "\ny\n", want: want, writes: 1, restarts: 1})
 	}
 	for _, path := range []string{"", "/", ".", "..", "a/./b", "a/../b", "a//b", "//admin", "admin//", " admin", "admin ", "a b", "a\tb", "a\rb", "a\x01b", "a?b", "a#b", "a\\b", "%2e%2e", "a;b", "a'b", "a\"b", "$(id)", "`id`", "a:b", "a+b"} {
-		cases = append(cases, menuCase{name: "invalid " + path, input: "y\n2\n" + path + "\nvalid\ny\n", want: "/valid/", writes: 1, restarts: 1, message: "Invalid Web Base Path"})
+		cases = append(cases, menuCase{name: "invalid " + path, input: "y\n2\n" + path + "\nvalid\ny\n", want: "/valid/", writes: 1, restarts: 1, message: "无效的 Web 根路径"})
 	}
 	for _, mode := range []string{"failure", "empty", "missing", "duplicate", "relative", "diagnostic"} {
-		cases = append(cases, menuCase{name: "initial read " + mode, input: "y\n2\nnew\ny\n", readMode: mode, failure: true, message: "Failed to read"})
+		cases = append(cases, menuCase{name: "initial read " + mode, input: "y\n2\nnew\ny\n", readMode: mode, failure: true, message: "读取当前 Web 根路径失败"})
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -229,7 +229,7 @@ gen_random_string() {
 			if tt.message != "" && !strings.Contains(string(output), tt.message) {
 				t.Errorf("missing notice %q in:\n%s", tt.message, output)
 			}
-			if (tt.failure || tt.restarts == 0) && strings.Contains(string(output), "updated successfully") {
+			if (tt.failure || tt.restarts == 0) && strings.Contains(string(output), "更新成功") {
 				t.Errorf("false success notice:\n%s", output)
 			}
 			for name, value := range unchanged {

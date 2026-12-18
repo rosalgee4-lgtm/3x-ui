@@ -1,12 +1,12 @@
 # juicityinterop
 
-A probe that dials through the reference Juicity client dialer (`daeuniverse/outbound`) and checks a
-TCP and a UDP echo. It is its own Go module: that dialer is AGPL-3.0 and must stay out of the panel
-binary, which only ever runs this probe as a separate process.
+一个探针：通过 Juicity 参考客户端的拨号器（`daeuniverse/outbound`）拨号，并检查 TCP 和
+UDP 回显。它是一个独立的 Go 模块：该拨号器采用 AGPL-3.0 许可证，必须留在面板二进制文件之外，
+面板只会把这个探针作为单独的进程运行。
 
 ```bash
 (cd tools/juicityinterop && go build -o /tmp/juicityinterop .)
 XUI_JUICITY_INTEROP_CLIENT=/tmp/juicityinterop go test ./internal/juicity/ -run TestJuicityClientInterop -v
 ```
 
-Without `XUI_JUICITY_INTEROP_CLIENT` the test skips.
+未设置 `XUI_JUICITY_INTEROP_CLIENT` 时该测试会被跳过。

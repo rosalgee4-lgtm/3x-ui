@@ -67,6 +67,10 @@ icon: ArrowDownToLine
 | **MTProto**            | Telegram MTProto 代理，由内置的 `mtg` 进程提供（而非 Xray）。             |
 | **TUIC**               | 基于 QUIC 的代理协议（v5），由进程内原生 Go 服务器提供。参见 [TUIC](/docs/config/tuic)。 |
 | **MASQUE**             | 基于 HTTP/3 或 HTTP/2 的 CONNECT-IP 隧道，始终使用 TLS；通过 `masque://` 分享链接或 JSON 订阅下发给客户端。参见 [MASQUE](/docs/config/masque)。 |
+| **AnyTLS**             | 带填充方案的 TLS 代理协议，安全层为 TLS 或 REALITY；由面板自己提供。参见 [AnyTLS](/docs/config/anytls)。 |
+| **NaiveProxy**         | 带 NaiveProxy 填充的 HTTPS 正向代理（HTTP/2 和 HTTP/1.1 `CONNECT`），仅支持 TLS；由面板自己提供。参见 [NaiveProxy](/docs/config/naiveproxy)。 |
+| **Juicity**            | 基于 QUIC 的代理协议，仅支持 TLS；由面板自己提供。参见 [Juicity](/docs/config/juicity)。 |
+| **Snell**              | Snell v4/v5，每个客户端一个 PSK，可选 simple-obfs；由面板自己提供。参见 [Snell](/docs/config/snell)。 |
 
 <Callout type="info">
   在内部，Hysteria2 并不是一个独立的协议——它是把传输版本设为 2 的 `hysteria`
