@@ -48,7 +48,7 @@
 ## 新增协议：AnyTLS / NaiveProxy / Juicity / Snell
 
 > [!NOTE]
-> 本 README 描述的是一个分支（fork），它在上游 3X-UI 的基础上新增了下列四种入站协议。下文「快速开始」中的安装命令仍从上游 [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui/releases) 的发布版本下载；只有包含这些改动的构建才提供这四种协议。
+> 本 README 描述的是一个分支（fork），它在上游 3X-UI 的基础上新增了下列四种入站协议，并把安装脚本、管理菜单和文档改成了中文。下文「快速开始」中的安装命令从本分支 [rosalgee4-lgtm/3x-ui](https://github.com/rosalgee4-lgtm/3x-ui/releases) 的发布版本下载，面板内的在线更新也指向本分支；本分支的版本号从 3.12.1 开始。
 
 Xray-core 本身并未实现这四种协议，它们由面板自己提供服务：面板完成客户端认证后，通过一个本地回环（loopback）SOCKS 入站把每个客户端的连接转交给 Xray，因此路由、出站以及按客户端的流量统计都与其他入站完全一样。
 
@@ -122,19 +122,19 @@ Xray-core 本身并未实现这四种协议，它们由面板自己提供服务�
 ## 快速开始
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh)
 ```
 
-若要安装特定版本，请在命令后附加对应的标签（例如 `v3.7.0`）：
+若要安装特定版本，请在命令后附加对应的标签（例如 `v3.12.1`）：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.7.0
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) v3.12.1
 ```
 
 若要安装滚动更新的 **dev** 版本（来自 `main` 的最新逐次提交预发布版本，而非稳定版本），请传入 `dev-latest`：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) dev-latest
 ```
 
 安装过程中会生成随机的用户名、密码和访问路径。安装完成后，运行 `x-ui` 打开管理菜单，您可以在其中启动/停止服务、查看或重置登录凭据、管理 SSL 证书等。
