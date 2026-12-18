@@ -53,6 +53,36 @@ docker run -d \
 
 安装完成后在服务器上运行 `x-ui` 打开中文管理菜单。更多安装方式见下文[快速开始](#快速开始)。
 
+## 从旧版 3x-ui 升级
+
+已经装了上游（MHSanaei）或本分支旧版本的 3x-ui，可以直接原地升级。数据库、账号密码、入站和客户端、端口、根路径和证书都会保留。
+
+> [!WARNING]
+> 不要用旧版菜单里的「更新」或 `x-ui update`：旧版菜单写死从上游下载，会升级到上游版本，而不是本分支。第一次请用下面的命令；升级之后，菜单换成了本分支的中文版，以后直接 `x-ui update` 即可。
+
+1. 先备份数据库和证书：
+
+   ```bash
+   cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+   cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+   ```
+
+2. 运行本分支的更新脚本（建议在 `screen` 或 `tmux` 里执行，以免 SSH 断线导致更新中断）：
+
+   ```bash
+   bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+   ```
+
+3. 检查：运行 `x-ui status`，登录面板确认版本号和入站都正常。
+
+更新脚本会先下载新版并校验 sha256，然后才停止服务、替换程序、迁移数据库、重新启动，所以服务只会中断几秒。Xray 是面板的子进程，替换程序必须重启，这几秒内现有代理连接会断开，客户端一般会自动重连。
+
+- **Docker**：把镜像换成 `ghcr.io/rosalgee4-lgtm/3x-ui:latest`，再执行 `docker compose pull && docker compose up -d`。数据在挂载的 `db/` 目录里，不会丢失。
+- **主面板 + 节点**：每个节点都要先用上面的命令升级一次。旧版节点会从上游下载更新，因此在此之前不能用主面板一键更新节点。
+- **原版 x-ui（不是 3x-ui）**：数据库结构不兼容，不能原地升级，请全新安装后重建入站。
+- **回退**：停止服务，放回备份的 `x-ui.db`，再用上游安装脚本装回原来的版本号。最好在新建 AnyTLS / NaiveProxy / Juicity / Snell 入站之前回退，上游不认识这些入站。
+- **一秒都不能中断**：新开一台服务器装好本分支，把数据库和证书拷过去，确认正常后把域名解析切过去，旧服务器保留一段时间再关闭。
+
 ## 功能特性
 
 - **多协议入站** — VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC v5、Hysteria2、AnyTLS、NaiveProxy、Juicity、Snell v4/v5、MTProto、HTTP、SOCKS (Mixed)、Dokodemo-door / Tunnel 和 TUN。

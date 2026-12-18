@@ -85,6 +85,35 @@ x-ui
   `x-ui` 更新命令。
 </Callout>
 
+### 从上游或旧版 3x-ui 升级到本分支
+
+已经装了上游（MHSanaei）或本分支旧版本的 3x-ui，可以原地升级：数据库、账号密码、入站和客户端、端口、Web 根路径和证书都会保留。
+
+<Callout type="warn">
+  不要用旧版菜单里的 Update 或 `x-ui update`——旧版菜单写死从上游下载，会升级到上游版本。
+  第一次请用下面的命令；升级后菜单换成本分支的版本，以后直接 `x-ui update` 即可。
+</Callout>
+
+先备份，再运行本分支的更新脚本（建议在 `screen` 或 `tmux` 里执行，以免 SSH 断线中断更新）：
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+脚本会先下载新版并校验 sha256，然后才停止服务、替换程序、迁移数据库并重新启动，所以服务只中断几秒。
+Xray 是面板的子进程，替换程序必须重启，这几秒内现有连接会断开，客户端一般会自动重连。完成后运行
+`x-ui status` 并登录面板，确认版本和入站正常。
+
+- **Docker：** 把镜像换成 `ghcr.io/rosalgee4-lgtm/3x-ui:latest`，再执行
+  `docker compose pull && docker compose up -d`；数据在挂载的 `db/` 目录里，不会丢失。
+- **主面板 + 节点：** 每个节点都要先用上面的命令升级一次；旧版节点会从上游下载更新，因此在此之前不能用主面板一键更新节点。
+- **原版 x-ui（不是 3x-ui）：** 数据库结构不兼容，不能原地升级，见[迁移](/docs/help/migration)。
+- **回退：** 停止服务，放回备份的 `x-ui.db`，再用上游安装脚本装回原来的版本号。最好在新建
+  AnyTLS / NaiveProxy / Juicity / Snell 入站之前回退，上游不认识这些入站。
+- **一秒都不能中断：** 新开一台服务器装好本分支，把数据库和证书拷过去，确认正常后再切换域名解析，旧服务器保留一段时间再关闭。
+
 ## 卸载
 
 菜单选项 **5** 或 `x-ui uninstall`。它会停止并禁用服务、移除服务单元，

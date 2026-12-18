@@ -99,6 +99,18 @@ bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/inst
 - [Cloud-init user-data](deploy/cloud-init/) — автоматическая установка в любом облаке (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [Заметки по Hetzner Cloud](deploy/marketplace/hetzner/) — развёртывание на Hetzner на базе cloud-init
 
+### Обновление со старой версии 3x-ui
+
+Уже установленную 3x-ui (из оригинального репозитория MHSanaei или старую версию этого форка) можно обновить на месте: база данных, учётные данные, инбаунды, клиенты, порт, путь и сертификаты сохраняются. Не используйте пункт «Update» или `x-ui update` в старом меню — он скачивает обновление из оригинального репозитория. Сделайте резервную копию и запустите скрипт обновления этого форка:
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+Скрипт сначала скачивает и проверяет новую версию, а затем перезапускает панель, поэтому соединения прерываются лишь на несколько секунд (Xray — дочерний процесс панели). В Docker замените образ на `ghcr.io/rosalgee4-lgtm/3x-ui:latest` и выполните `docker compose pull && docker compose up -d`. Узлы мастер-панели нужно один раз обновить этой же командой.
+
 ## Поддерживаемые платформы
 
 **Операционные системы:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine и Windows.

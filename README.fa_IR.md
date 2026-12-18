@@ -99,6 +99,18 @@ bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/inst
 - [user-data مربوط به Cloud-init](deploy/cloud-init/) — نصب بدون نظارت روی هر ابری (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [یادداشت‌های Hetzner Cloud](deploy/marketplace/hetzner/) — استقرار مبتنی بر cloud-init روی Hetzner
 
+### ارتقا از نسخهٔ قدیمی 3x-ui
+
+3x-ui نصب‌شده (از مخزن اصلی MHSanaei یا نسخهٔ قدیمی همین فورک) را می‌توان درجا ارتقا داد؛ پایگاه‌داده، مشخصات ورود، اینباندها، کلاینت‌ها، پورت، مسیر و گواهی‌ها حفظ می‌شوند. از گزینهٔ «Update» یا `x-ui update` در منوی قدیمی استفاده نکنید، چون از مخزن اصلی دانلود می‌کند. ابتدا پشتیبان بگیرید و سپس اسکریپت به‌روزرسانی این فورک را اجرا کنید:
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+اسکریپت ابتدا نسخهٔ جدید را دانلود و بررسی می‌کند و سپس پنل را راه‌اندازی مجدد می‌کند، بنابراین اتصال‌ها فقط چند ثانیه قطع می‌شوند (Xray فرایند فرزند پنل است). در Docker ایمیج را به `ghcr.io/rosalgee4-lgtm/3x-ui:latest` تغییر دهید و `docker compose pull && docker compose up -d` را اجرا کنید. نودهای پنل اصلی باید یک بار با همین دستور ارتقا داده شوند.
+
 ## پلتفرم‌های پشتیبانی‌شده
 
 **سیستم‌عامل‌ها:** Ubuntu، Debian، Armbian، Fedora، CentOS، RHEL، AlmaLinux، Rocky Linux، Oracle Linux، Amazon Linux، Virtuozzo، Arch، Manjaro، Parch، openSUSE (Tumbleweed / Leap)، Alpine و Windows.

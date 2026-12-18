@@ -99,6 +99,18 @@ bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/inst
 - [بيانات مستخدم cloud-init](deploy/cloud-init/) — تثبيت غير تفاعلي على أي سحابة (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [ملاحظات Hetzner Cloud](deploy/marketplace/hetzner/) — نشر يعتمد على cloud-init على Hetzner
 
+### الترقية من إصدار أقدم من 3x-ui
+
+يمكن ترقية 3x-ui المثبّتة (من المستودع الأصلي MHSanaei أو إصدار أقدم من هذا الفرع) في مكانها، مع الاحتفاظ بقاعدة البيانات وبيانات الدخول والمداخل والعملاء والمنفذ والمسار والشهادات. لا تستخدم خيار «Update» أو `x-ui update` في القائمة القديمة لأنه ينزّل التحديث من المستودع الأصلي. خذ نسخة احتياطية ثم شغّل سكربت التحديث الخاص بهذا الفرع:
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+ينزّل السكربت الإصدار الجديد ويتحقق منه أولًا ثم يعيد تشغيل اللوحة، لذا لا تنقطع الاتصالات إلا لبضع ثوانٍ (Xray عملية فرعية للوحة). في Docker غيّر الصورة إلى `ghcr.io/rosalgee4-lgtm/3x-ui:latest` ثم نفّذ `docker compose pull && docker compose up -d`. يجب ترقية عُقد اللوحة الرئيسية مرة واحدة بالأمر نفسه.
+
 ## المنصات المدعومة
 
 **أنظمة التشغيل:** Ubuntu، Debian، Armbian، Fedora، CentOS، RHEL، AlmaLinux، Rocky Linux، Oracle Linux، Amazon Linux، Virtuozzo، Arch، Manjaro، Parch، openSUSE (Tumbleweed / Leap)، Alpine و Windows.

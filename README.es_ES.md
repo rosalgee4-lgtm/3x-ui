@@ -99,6 +99,18 @@ ninguna pregunta, generando credenciales aleatorias y escribiéndolas en
 - [User-data de cloud-init](deploy/cloud-init/) — instalación desatendida en cualquier nube (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [Notas de Hetzner Cloud](deploy/marketplace/hetzner/) — despliegue basado en cloud-init en Hetzner
 
+### Actualizar desde una versión anterior de 3x-ui
+
+Una instalación existente de 3x-ui (del repositorio original de MHSanaei o una versión anterior de este fork) se puede actualizar en el sitio; se conservan la base de datos, las credenciales, los inbounds, los clientes, el puerto, la ruta y los certificados. No uses la opción «Update» ni `x-ui update` del menú antiguo: descarga la actualización del repositorio original. Haz una copia de seguridad y ejecuta el script de actualización de este fork:
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+El script descarga y verifica primero la nueva versión y después reinicia el panel, así que las conexiones solo se cortan unos segundos (Xray es un proceso hijo del panel). En Docker, cambia la imagen a `ghcr.io/rosalgee4-lgtm/3x-ui:latest` y ejecuta `docker compose pull && docker compose up -d`. Los nodos de un panel maestro deben actualizarse una vez con el mismo comando.
+
 ## Plataformas Compatibles
 
 **Sistemas operativos:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine y Windows.

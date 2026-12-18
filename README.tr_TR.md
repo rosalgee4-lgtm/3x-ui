@@ -99,6 +99,18 @@ sona hiçbir soru sormadan tamamlanır, rastgele kimlik bilgileri oluşturup bun
 - [Cloud-init user-data](deploy/cloud-init/) — herhangi bir bulutta etkileşimsiz kurulum (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
 - [Hetzner Cloud notları](deploy/marketplace/hetzner/) — Hetzner üzerinde cloud-init tabanlı dağıtım
 
+### Eski bir 3x-ui sürümünden yükseltme
+
+Kurulu bir 3x-ui (orijinal MHSanaei deposundan ya da bu fork'un eski bir sürümünden) yerinde yükseltilebilir; veritabanı, giriş bilgileri, inbound'lar, istemciler, port, yol ve sertifikalar korunur. Eski menüdeki «Update» seçeneğini veya `x-ui update` komutunu kullanmayın; güncellemeyi orijinal depodan indirir. Önce yedek alın, ardından bu fork'un güncelleme betiğini çalıştırın:
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+Betik yeni sürümü önce indirip doğrular, sonra paneli yeniden başlatır; bu yüzden bağlantılar yalnızca birkaç saniye kesilir (Xray panelin alt sürecidir). Docker'da imajı `ghcr.io/rosalgee4-lgtm/3x-ui:latest` olarak değiştirip `docker compose pull && docker compose up -d` çalıştırın. Ana panelin düğümleri aynı komutla bir kez yükseltilmelidir.
+
 ## Desteklenen Platformlar
 
 **İşletim sistemleri:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine ve Windows.

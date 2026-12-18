@@ -85,6 +85,43 @@ Updating preserves your database and settings. Take a
   `x-ui` update commands.
 </Callout>
 
+### Upgrading from upstream or an older 3x-ui
+
+An existing 3x-ui install (from upstream MHSanaei or an older release of this fork) upgrades in place: the
+database, credentials, inbounds and clients, port, web base path and certificates are all kept.
+
+<Callout type="warn">
+  Don't use Update or `x-ui update` in the old menu — the old menu downloads from upstream and would
+  upgrade you to the upstream release. Use the command below once; afterwards the menu is this fork's
+  and `x-ui update` works as usual.
+</Callout>
+
+Back up first, then run this fork's update script (preferably inside `screen` or `tmux`, so a dropped SSH
+session can't interrupt the update):
+
+```bash
+cp /etc/x-ui/x-ui.db /root/x-ui.db.bak-$(date +%F)
+cp -r /root/cert /root/cert.bak-$(date +%F) 2>/dev/null
+bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
+```
+
+The script downloads and verifies the new release (sha256) before it stops the service, swaps the binaries,
+migrates the database and starts again, so the service is down only for a few seconds. Xray is a child
+process of the panel, so existing connections drop during those seconds; clients normally reconnect on their
+own. Afterwards run `x-ui status` and log in to confirm the version and inbounds.
+
+- **Docker:** switch the image to `ghcr.io/rosalgee4-lgtm/3x-ui:latest`, then run
+  `docker compose pull && docker compose up -d`; the data lives in the mounted `db/` folder.
+- **Master panel + nodes:** upgrade each node once with the command above. Old nodes download updates
+  from upstream, so don't use the master's one-click node update before that.
+- **Original x-ui (not 3x-ui):** the database is not compatible and can't be upgraded in place — see
+  [Migration](/docs/help/migration).
+- **Rolling back:** stop the service, put the backed-up `x-ui.db` back and reinstall your old version with
+  the upstream install script. Roll back before creating AnyTLS / NaiveProxy / Juicity / Snell inbounds,
+  which upstream doesn't know.
+- **Zero downtime:** set up this fork on a new server, copy the database and certificates over, switch DNS
+  once it works, and keep the old server running for a while before shutting it down.
+
 ## Uninstalling
 
 Menu option **5** or `x-ui uninstall`. It stops and disables the service, removes
