@@ -139,6 +139,7 @@ type Server struct {
 	bus                  *eventbus.Bus
 	cron                 *cron.Cron
 	cronGuard            *cronClockGuard
+	startupJobs          sync.WaitGroup
 	nodeTrafficJob       *job.NodeTrafficSyncJob
 	nodeHeartbeatJob     *job.NodeHeartbeatJob
 	discordNotifyEntryID cron.EntryID
@@ -177,6 +178,19 @@ func gateDatabaseJob(next cron.Job) cron.Job {
 		defer end()
 		next.Run()
 	})
+}
+
+// runAtStartup runs a sidecar reconcile job once now rather than at its first tick. Stop waits
+// for it as for cron jobs, so a late run cannot restart listeners shutdown already stopped.
+func (s *Server) runAtStartup(next cron.Job) {
+	s.startupJobs.Add(1)
+	go func() {
+		defer s.startupJobs.Done()
+		if s.ctx.Err() != nil {
+			return
+		}
+		gateDatabaseJob(next).Run()
+	}()
 }
 
 func (s *Server) initRouter() (*gin.Engine, error) {
@@ -362,16 +376,16 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	// Reconcile mtproto (mtg) sidecars and scrape their traffic
 	mtJob := job.NewMtprotoJob()
 	_, _ = s.cron.AddJob(cadenceMtproto, mtJob)
-	go gateDatabaseJob(mtJob).Run()
+	s.runAtStartup(mtJob)
 
 	// Reconcile embedded AmneziaWG interfaces; traffic rides Xray's own stats
 	awgJob := job.NewAmneziaWGJob()
 	_, _ = s.cron.AddJob(cadenceAmneziaWG, awgJob)
-	go gateDatabaseJob(awgJob).Run()
+	s.runAtStartup(awgJob)
 
 	tuicJob := job.NewTuicJob()
 	_, _ = s.cron.AddJob(cadenceTuic, tuicJob)
-	go gateDatabaseJob(tuicJob).Run()
+	s.runAtStartup(tuicJob)
 
 	// check client ips from log file every 10 sec
 	_, _ = s.cron.AddJob(cadenceClientIPScan, job.NewCheckClientIpJob())
@@ -847,17 +861,15 @@ func (s *Server) stop(ctx context.Context, stopXray bool, stopTgBot bool) error 
 	} else {
 		service.ClearServerContext(s.ctx)
 	}
-	if s.cronGuard != nil {
-		_ = runPanelStopPhase("cron drain", func() error {
+	_ = runPanelStopPhase("cron drain", func() error {
+		if s.cronGuard != nil {
 			s.cronGuard.stop()
-			return nil
-		})
-	} else if s.cron != nil {
-		_ = runPanelStopPhase("cron drain", func() error {
+		} else if s.cron != nil {
 			<-s.cron.Stop().Done()
-			return nil
-		})
-	}
+		}
+		s.startupJobs.Wait()
+		return nil
+	})
 	if s.nodeHeartbeatJob != nil {
 		_ = runPanelStopPhase("node heartbeat drain", func() error {
 			s.nodeHeartbeatJob.Close()
