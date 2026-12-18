@@ -1,6 +1,6 @@
 ---
 title: Update & Uninstall
-description: Manage 3x-ui with the x-ui menu and CLI — update (stable, dev, or legacy), change settings, and uninstall cleanly.
+description: Manage 3x-ui with the x-ui menu and CLI — update (stable or legacy), change settings, and uninstall cleanly.
 icon: RefreshCw
 ---
 
@@ -19,33 +19,33 @@ The menu (items `0`–`28`) shows the panel/Xray status at the top, then:
 | ----- | -------------------------------------- | --------------------------------------------------------- |
 | 1     | Install                                | (Re)install from the remote script                        |
 | 2     | Update                                 | Update to the latest **stable** release                   |
-| 3     | Update to Dev Channel (latest commit)  | Update to the rolling `dev-latest` build                  |
-| 4     | Update Menu                            | Update just the `x-ui` menu script                        |
-| 5     | Legacy Version                         | Install a specific older version (prompts for a tag)      |
-| 6     | Uninstall                              | Remove 3x-ui (see below)                                  |
-| 7     | Reset Username & Password              | Set new credentials; optionally disable 2FA               |
-| 8     | Reset Web Base Path                    | Randomize the web base path                               |
-| 9     | Reset Settings                         | Reset panel settings (your account is preserved)          |
-| 10    | Change Port                            | Change the panel port                                     |
-| 11    | View Current Settings                  | Show username, port, web base path, cert paths            |
-| 12–14 | Start / Stop / Restart                 | Control the panel service                                 |
-| 15    | Restart Xray                           | Reload only Xray-core                                     |
-| 16    | Check Status                           | Service status                                            |
-| 17    | Logs Management                        | View debug logs / clear logs                              |
-| 18–19 | Enable / Disable Autostart             | Toggle start-on-boot                                      |
-| 20    | SSL Certificate Management             | Let's Encrypt (domain or IP), custom paths, renew/revoke  |
-| 21    | Cloudflare SSL Certificate             | DNS-01 wildcard cert via Cloudflare                       |
-| 22    | IP Limit Management                    | Fail2ban-based per-client IP limits                       |
-| 23    | Firewall Management                    | `ufw` install and port rules                              |
-| 24    | SSH Port Forwarding Management         | Bind the panel to localhost and tunnel over SSH           |
-| 25    | PostgreSQL Management                  | Install/migrate/manage PostgreSQL                         |
-| 26    | Enable BBR                             | Toggle the BBR congestion-control sysctl                  |
-| 27    | Update Geo Files                       | Update geoip/geosite data (Loyalsoldier, IR, RU)          |
-| 28    | Speedtest by Ookla                     | Run an Ookla speed test                                   |
+| 3     | Update Menu                            | Update just the `x-ui` menu script                        |
+| 4     | Legacy Version                         | Install a specific older version (prompts for a tag)      |
+| 5     | Uninstall                              | Remove 3x-ui (see below)                                  |
+| 6     | Reset Username & Password              | Set new credentials; optionally disable 2FA               |
+| 7     | Reset Web Base Path                    | Randomize the web base path                               |
+| 8     | Reset Settings                         | Reset panel settings (your account is preserved)          |
+| 9     | Change Port                            | Change the panel port                                     |
+| 10    | View Current Settings                  | Show username, port, web base path, cert paths            |
+| 11–13 | Start / Stop / Restart                 | Control the panel service                                 |
+| 14    | Restart Xray                           | Reload only Xray-core                                     |
+| 15    | Check Status                           | Service status                                            |
+| 16    | Logs Management                        | View debug logs / clear logs                              |
+| 17–18 | Enable / Disable Autostart             | Toggle start-on-boot                                      |
+| 19    | SSL Certificate Management             | Let's Encrypt (domain or IP), custom paths, renew/revoke  |
+| 20    | Cloudflare SSL Certificate             | DNS-01 wildcard cert via Cloudflare                       |
+| 21    | IP Limit Management                    | Fail2ban-based per-client IP limits                       |
+| 22    | Firewall Management                    | `ufw` install and port rules                              |
+| 23    | SSH Port Forwarding Management         | Bind the panel to localhost and tunnel over SSH           |
+| 24    | PostgreSQL Management                  | Install/migrate/manage PostgreSQL                         |
+| 25    | Enable BBR                             | Toggle the BBR congestion-control sysctl                  |
+| 26    | Update Geo Files                       | Update geoip/geosite data (Loyalsoldier, IR, RU)          |
+| 27    | Speedtest by Ookla                     | Run an Ookla speed test                                   |
+| 28    | Librespeed                             | Run a Librespeed speed test                               |
 | 0     | Exit                                   | —                                                         |
 
 Some of these have their own pages: [SSL certificates](/docs/config/ssl-certificates)
-(items 20–21), [Security](/docs/operations/security) (IP limits, firewall),
+(items 19–20), [Security](/docs/operations/security) (IP limits, firewall),
 [Reverse proxy](/docs/operations/reverse-proxy) and [Panel settings](/docs/config/panel)
 (TLS), and [Database](/docs/reference/database) (PostgreSQL).
 
@@ -63,7 +63,6 @@ For scripts and quick actions, `x-ui` also takes a subcommand directly:
 | `x-ui log`                 | Tail the debug log                                  |
 | `x-ui banlog`              | Show Fail2ban ban log                               |
 | `x-ui update`              | Update to the latest stable release                 |
-| `x-ui update-dev`          | Update to the rolling `dev-latest` build            |
 | `x-ui legacy`              | Install a specific older version (prompts)          |
 | `x-ui update-all-geofiles` | Update all geo files, restart if changed            |
 | `x-ui migrate-db --dsn …`  | Migrate SQLite → PostgreSQL (see [Database](/docs/reference/database)) |
@@ -73,9 +72,9 @@ For scripts and quick actions, `x-ui` also takes a subcommand directly:
 
 - **Stable:** menu option **2** or `x-ui update`. Re-running the install script
   also updates in place.
-- **Dev channel:** menu option **3** or `x-ui update-dev` — the rolling
-  `dev-latest` per-commit build (not a stable release).
-- **A specific older version:** menu option **5** (Legacy Version).
+- **A specific older version:** menu option **4** (Legacy Version).
+
+This fork publishes stable releases only; there is no rolling `dev-latest` build.
 
 Updating preserves your database and settings. Take a
 [backup](/docs/operations/backup-restore) before a major-version jump.
@@ -88,7 +87,7 @@ Updating preserves your database and settings. Take a
 
 ## Uninstalling
 
-Menu option **6** or `x-ui uninstall`. It stops and disables the service, removes
+Menu option **5** or `x-ui uninstall`. It stops and disables the service, removes
 the service unit, and deletes `/etc/x-ui/` and the install folder. If the panel
 used a locally-installed PostgreSQL, it offers to purge that too (a separate,
 irreversible confirmation).

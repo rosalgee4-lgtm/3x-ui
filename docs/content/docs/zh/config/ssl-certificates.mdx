@@ -23,7 +23,7 @@ Shadowsocks-TLS 等等）。获取证书有三种方式：
 
 ## `x-ui` SSL 菜单（Let's Encrypt）
 
-运行 `x-ui` 并选择 **`20` — SSL Certificate Management**。它会调用
+运行 `x-ui` 并选择 **`19` — SSL Certificate Management**。它会调用
 [acme.sh](https://github.com/acmesh-official/acme.sh)，并提供以下功能：
 
 | 选项                           | 作用                                                                |
@@ -56,7 +56,7 @@ HTTP 验证需要 **80 端口**可从互联网访问且未被占用。请在验�
 <Step>
 ### 运行签发程序
 
-`x-ui` → `20` → **Get SSL (Domain)**，然后输入域名。acme.sh 会请求
+`x-ui` → `19` → **Get SSL (Domain)**，然后输入域名。acme.sh 会请求
 证书，并将其保存在 `/root/cert/<domain>/` 目录下，文件名为 `fullchain.pem`
 （证书链）和 `privkey.pem`（私钥）。
 </Step>
@@ -103,7 +103,7 @@ DNS 验证通过创建 TXT 记录来证明你对域名的控制权，而无需�
 <Step>
 ### 运行 Cloudflare 签发程序
 
-`x-ui` → **`21` — Cloudflare SSL Certificate**。当提示时，选择 **`t`** 使用
+`x-ui` → **`20` — Cloudflare SSL Certificate**。当提示时，选择 **`t`** 使用
 API 令牌（默认），或选择 **`g`** 使用 Global API Key，然后输入你的
 域名（如果使用 Global API Key，还需输入你的账户邮箱和密钥）。acme.sh 会创建
 TXT 记录、完成验证，并在之后将其清理。
@@ -144,7 +144,7 @@ Certbot 会将证书写入 `/etc/letsencrypt/live/yourdomain.com/`
 
 - **面板**——在[面板设置](/docs/config/panel#tls)中设置 `webCertFile`（完整证书链）
   和 `webKeyFile`（私钥）。两项都必须设置，面板才会
-  切换到 HTTPS。菜单选项 **`11` — View Current Settings** 会打印
+  切换到 HTTPS。菜单选项 **`10` — View Current Settings** 会打印
   当前正在使用的路径。
 - **入站**——当你在某个入站上启用 TLS 时，在该入站的 TLS
   设置中引用相同的证书和密钥文件（或粘贴其内容）。参见

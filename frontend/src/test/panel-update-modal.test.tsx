@@ -33,19 +33,17 @@ describe('panel update modal', () => {
       <PanelUpdateModal
         open
         info={{
-          channel: 'dev',
-          currentVersion: 'dev+old',
-          latestVersion: 'dev+new',
-          currentCommit: 'old',
-          latestCommit: 'new',
+          currentVersion: '3.0.0',
+          latestVersion: 'v3.1.0',
           updateAvailable: true,
         }}
-        devChannelEnable
         onClose={onClose}
         onBusy={onBusy}
       />,
     );
 
+    // The fork publishes no dev-latest release, so no channel switch may be offered.
+    expect(screen.queryByRole('switch')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Update Panel/ }));
     expect(confirm).toHaveBeenCalledOnce();
     const config = confirm.mock.calls[0]?.[0];
@@ -56,7 +54,7 @@ describe('panel update modal', () => {
     expect(HttpUtil.post).toHaveBeenCalledWith('/panel/api/server/updatePanel');
     expect(onBusy).toHaveBeenCalledWith({
       busy: true,
-      tip: 'Installation is in progress, please do not refresh this page (dev+new)',
+      tip: 'Installation is in progress, please do not refresh this page (v3.1.0)',
     });
   });
 });

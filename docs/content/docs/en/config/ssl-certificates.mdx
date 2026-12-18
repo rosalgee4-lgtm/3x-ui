@@ -24,7 +24,7 @@ Shadowsocks-TLS, and friends). There are three ways to obtain one:
 
 ## The `x-ui` SSL menu (Let's Encrypt)
 
-Run `x-ui` and choose **`20` — SSL Certificate Management**. It drives
+Run `x-ui` and choose **`19` — SSL Certificate Management**. It drives
 [acme.sh](https://github.com/acmesh-official/acme.sh) and offers:
 
 | Option                         | What it does                                                        |
@@ -58,7 +58,7 @@ use. Stop anything bound to it for the duration, and allow it through the
 <Step>
 ### Run the issuer
 
-`x-ui` → `20` → **Get SSL (Domain)**, then enter the domain. acme.sh requests
+`x-ui` → `19` → **Get SSL (Domain)**, then enter the domain. acme.sh requests
 the certificate and saves it under `/root/cert/<domain>/` as `fullchain.pem`
 (the certificate chain) and `privkey.pem` (the private key).
 </Step>
@@ -179,7 +179,7 @@ it. Copy the token — it's shown only once.
 <Step>
 ### Run the Cloudflare issuer
 
-`x-ui` → **`21` — Cloudflare SSL Certificate**. When asked, choose **`t`** for an
+`x-ui` → **`20` — Cloudflare SSL Certificate**. When asked, choose **`t`** for an
 API token (the default) or **`g`** for the Global API Key, then enter your
 domain (and, for the Global API Key, your account email and key). acme.sh creates
 the TXT record, validates, and cleans it up.
@@ -219,7 +219,7 @@ runs on a systemd timer by default.
 
 - **Panel** — set `webCertFile` (the full chain) and `webKeyFile` (the private
   key) in [Panel Settings](/docs/config/panel#tls). Both must be set for the
-  panel to switch to HTTPS. Menu option **`11` — View Current Settings** prints
+  panel to switch to HTTPS. Menu option **`10` — View Current Settings** prints
   the paths currently in use.
 - **Inbounds** — when you enable TLS on an inbound, reference the same
   certificate and key files (or paste their contents) in the inbound's TLS

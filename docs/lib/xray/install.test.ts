@@ -27,13 +27,6 @@ describe('buildScriptCommand', () => {
       'bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) v3.4.1',
     );
   });
-
-  it('supports the rolling dev-latest build', () => {
-    const cmd = buildScriptCommand({ ...base, version: 'dev-latest' });
-    expect(cmd).toBe(
-      'bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) dev-latest',
-    );
-  });
 });
 
 describe('buildDockerRun', () => {

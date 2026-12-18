@@ -2,7 +2,10 @@ package panel
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -10,8 +13,46 @@ import (
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
+
+// A panel that enabled the dev channel before it was removed kept asking for
+// the dev-latest release, which this fork never publishes, so every check failed.
+func TestGetUpdateInfoIgnoresStoredDevChannel(t *testing.T) {
+	dbDir := t.TempDir()
+	t.Setenv("XUI_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	if err := database.GetDB().Create(&model.Setting{Key: "devChannelEnable", Value: "true"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	var requested []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requested = append(requested, r.URL.Path)
+		if r.URL.Path != "/releases/latest" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"tag_name":"v999.0.0"}`))
+	}))
+	t.Cleanup(srv.Close)
+	previous := panelReleasesAPI
+	panelReleasesAPI = srv.URL + "/releases"
+	t.Cleanup(func() { panelReleasesAPI = previous })
+
+	info, err := (&PanelService{}).GetUpdateInfo()
+	if err != nil {
+		t.Fatalf("GetUpdateInfo: %v (requested %v)", err, requested)
+	}
+	want := PanelUpdateInfo{Channel: "stable", CurrentVersion: config.GetBaseVersion(), LatestVersion: "v999.0.0", UpdateAvailable: true}
+	if *info != want {
+		t.Fatalf("GetUpdateInfo = %+v, want %+v", *info, want)
+	}
+	if len(requested) != 1 || requested[0] != "/releases/latest" {
+		t.Fatalf("release lookups = %v, want only /releases/latest", requested)
+	}
+}
 
 func TestIsNewerVersion(t *testing.T) {
 	cases := []struct {
@@ -84,70 +125,6 @@ func TestUpdateProxyEnvVars(t *testing.T) {
 			t.Fatalf("updateProxyEnvVars() = %v, want %v", got, want)
 		}
 	})
-}
-
-func TestExtractReleaseCommit(t *testing.T) {
-	full := "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
-	cases := []struct {
-		name    string
-		release service.Release
-		want    string
-	}{
-		{
-			name:    "from body marker",
-			release: service.Release{Body: "Rolling build\n\ncommit=" + full + "\nbuilt=2026-06-24T00:00:00Z"},
-			want:    full,
-		},
-		{
-			name:    "body marker is case-insensitive and wins over target",
-			release: service.Release{Body: "COMMIT=" + full, TargetCommitish: "deadbeef"},
-			want:    full,
-		},
-		{
-			name:    "fallback to target commit sha",
-			release: service.Release{Body: "no marker here", TargetCommitish: full},
-			want:    full,
-		},
-		{
-			name:    "branch target is not a commit",
-			release: service.Release{Body: "no marker", TargetCommitish: "main"},
-			want:    "",
-		},
-	}
-	for _, tc := range cases {
-		if got := extractReleaseCommit(&tc.release); got != tc.want {
-			t.Fatalf("%s: extractReleaseCommit = %q, want %q", tc.name, got, tc.want)
-		}
-	}
-}
-
-func TestCommitsEqual(t *testing.T) {
-	full := "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
-	cases := []struct {
-		a, b string
-		want bool
-	}{
-		{"1a2b3c4d", full, true},  // injected 8-char prefix matches full release sha
-		{full, "1a2b3c4d", true},  // order independent
-		{"1A2B3C4D", full, true},  // case insensitive
-		{"deadbeef", full, false}, // different commit
-		{"", full, false},         // empty current never matches
-		{"1a2b3c4d", "", false},   // empty latest never matches
-	}
-	for _, tc := range cases {
-		if got := commitsEqual(tc.a, tc.b); got != tc.want {
-			t.Fatalf("commitsEqual(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
-		}
-	}
-}
-
-func TestShortCommit(t *testing.T) {
-	if got := shortCommit("1a2b3c4d5e6f7a8b"); got != "1a2b3c4d" {
-		t.Fatalf("shortCommit truncation = %q, want %q", got, "1a2b3c4d")
-	}
-	if got := shortCommit("abc"); got != "abc" {
-		t.Fatalf("shortCommit short input = %q, want %q", got, "abc")
-	}
 }
 
 func resetUpdateSlot(t *testing.T) {

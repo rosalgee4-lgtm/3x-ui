@@ -89,11 +89,11 @@ _openapi:
       url: '#request-a-restart-of-the-panel-and-subscription-services-on-one-enabled-directly-configured-node-requires-admin-or-node-admin-credentials-on-the-node-mtls-requires-an-explicit-node-admin-bearer-token-success-acknowledges-scheduling-before-the-three-second-restart-delay-a-stale-heartbeat-does-not-prevent-the-request-older-nodes-may-reject-node-admin-access-until-upgraded'
     - depth: 2
       title: 'Trigger the official panel self-updater on each given node (downloads
-        the latest release and restarts). Only enabled, online nodes are
-        updated; offline/disabled ones are reported as skipped. Set "dev": true
-        to move the nodes to the rolling per-commit dev channel instead of the
-        latest stable release. Returns a per-node result list.'
-      url: '#trigger-the-official-panel-self-updater-on-each-given-node-downloads-the-latest-release-and-restarts-only-enabled-online-nodes-are-updated-offlinedisabled-ones-are-reported-as-skipped-set-dev-true-to-move-the-nodes-to-the-rolling-per-commit-dev-channel-instead-of-the-latest-stable-release-returns-a-per-node-result-list'
+        the latest stable release and restarts). Only enabled, online nodes are
+        updated; offline/disabled ones are reported as skipped. A request with
+        "dev": true is rejected because the dev channel has been removed.
+        Returns a per-node result list.'
+      url: '#trigger-the-official-panel-self-updater-on-each-given-node-downloads-the-latest-stable-release-and-restarts-only-enabled-online-nodes-are-updated-offlinedisabled-ones-are-reported-as-skipped-a-request-with-dev-true-is-rejected-because-the-dev-channel-has-been-removed-returns-a-per-node-result-list'
     - depth: 2
       title: Aggregated metric history for a node — same shape as /server/history,
         scoped to one node.
@@ -164,11 +164,11 @@ _openapi:
           nodes may reject node-admin access until upgraded.
         id: request-a-restart-of-the-panel-and-subscription-services-on-one-enabled-directly-configured-node-requires-admin-or-node-admin-credentials-on-the-node-mtls-requires-an-explicit-node-admin-bearer-token-success-acknowledges-scheduling-before-the-three-second-restart-delay-a-stale-heartbeat-does-not-prevent-the-request-older-nodes-may-reject-node-admin-access-until-upgraded
       - content: 'Trigger the official panel self-updater on each given node (downloads
-          the latest release and restarts). Only enabled, online nodes are
-          updated; offline/disabled ones are reported as skipped. Set "dev":
-          true to move the nodes to the rolling per-commit dev channel instead
-          of the latest stable release. Returns a per-node result list.'
-        id: trigger-the-official-panel-self-updater-on-each-given-node-downloads-the-latest-release-and-restarts-only-enabled-online-nodes-are-updated-offlinedisabled-ones-are-reported-as-skipped-set-dev-true-to-move-the-nodes-to-the-rolling-per-commit-dev-channel-instead-of-the-latest-stable-release-returns-a-per-node-result-list
+          the latest stable release and restarts). Only enabled, online nodes
+          are updated; offline/disabled ones are reported as skipped. A request
+          with "dev": true is rejected because the dev channel has been removed.
+          Returns a per-node result list.'
+        id: trigger-the-official-panel-self-updater-on-each-given-node-downloads-the-latest-stable-release-and-restarts-only-enabled-online-nodes-are-updated-offlinedisabled-ones-are-reported-as-skipped-a-request-with-dev-true-is-rejected-because-the-dev-channel-has-been-removed-returns-a-per-node-result-list
       - content: Aggregated metric history for a node — same shape as /server/history,
           scoped to one node.
         id: aggregated-metric-history-for-a-node--same-shape-as-serverhistory-scoped-to-one-node

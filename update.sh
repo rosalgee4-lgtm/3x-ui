@@ -488,7 +488,7 @@ require_repo_files() {
     for name in "$@"; do
         status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/${ref}/${name}")
         if [[ "${status}" != "200" ]]; then
-            _fail "错误：${ref} 中没有 ${name}（HTTP ${status}）。请更新到包含该文件的版本，或更新到 'dev-latest'。当前安装未做任何改动。"
+            _fail "错误：${ref} 中没有 ${name}（HTTP ${status}）。请更新到包含该文件的版本。当前安装未做任何改动。"
         fi
     done
 }
@@ -507,8 +507,11 @@ update_x-ui() {
 
     echo -e "${green}正在下载新版本 x-ui...${plain}"
 
-    # XUI_UPDATE_TAG lets the panel target a specific release tag (e.g. the
-    # rolling dev-latest pre-release). Empty keeps the default latest-stable flow.
+    # XUI_UPDATE_TAG lets the panel target a specific release tag; empty keeps the
+    # latest-stable flow. This fork publishes no rolling dev-latest build.
+    if [[ "${XUI_UPDATE_TAG}" == "dev-latest" ]]; then
+        _fail "错误：本分支不提供开发版（dev-latest），请改为更新到最新稳定版。当前安装未做任何改动。"
+    fi
     if [[ -n "${XUI_UPDATE_TAG}" ]]; then
         tag_version="${XUI_UPDATE_TAG}"
         echo -e "${green}使用更新标签：${tag_version}${plain}"
@@ -519,12 +522,9 @@ update_x-ui() {
         fi
     fi
     echo -e "获取到 x-ui 最新版本：${tag_version}，开始安装..."
-    # x-ui.rc and the unit files must come from the binary's own release; only the
-    # rolling dev build tracks main. x-ui.sh ships in the archive and needs no GitHub check.
+    # x-ui.rc and the unit files must come from the binary's own release; x-ui.sh
+    # ships in the archive and needs no GitHub check.
     script_ref="${tag_version}"
-    if [[ "${tag_version}" == "dev-latest" ]]; then
-        script_ref="main"
-    fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
     [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "x-ui.rc"

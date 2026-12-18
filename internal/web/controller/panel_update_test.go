@@ -11,15 +11,18 @@ import (
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec/nodepb"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
 
 	"github.com/gin-gonic/gin"
+	"google.golang.org/protobuf/proto"
 )
 
-// newPanelUpdateTestEngine registers only updatePanel/getUpdateStatus directly
-// on the controller's zero value, bypassing NewServerController's cron/metrics
-// setup (unrelated to these two handlers, and unnecessary weight for a unit
-// test). Callers must set up a DB first (newHostTestDB(t)) since StartUpdate
-// reads the dev-channel setting before doing anything else.
+// newPanelUpdateTestEngine routes both handlers on a zero-value controller, skipping
+// NewServerController's cron/metrics setup; callers set up a DB first (newHostTestDB).
 func newPanelUpdateTestEngine() *gin.Engine {
 	a := &ServerController{}
 	engine := gin.New()
@@ -122,31 +125,79 @@ func TestUpdatePanel_UnsupportedPlatformReturnsNoRunId(t *testing.T) {
 	}
 }
 
-// TestUpdatePanel_InvalidDevValueRejectedBeforeLaunch covers the one branch of
-// updatePanel that's both untested and safe to exercise on any OS/CI runner:
-// an unparseable "dev" form value is rejected by strconv.ParseBool before
-// StartUpdateChannel (and therefore any real exec/network call) is ever
-// reached, on Linux or otherwise.
-func TestUpdatePanel_InvalidDevValueRejectedBeforeLaunch(t *testing.T) {
-	newHostTestDB(t)
-	engine := newPanelUpdateTestEngine()
+// Each rejected request must fail before StartUpdate, so on Linux none of these
+// reach a real download/exec; a dev request used to launch update.sh for dev-latest.
+func TestUpdatePanel_RejectedBeforeLaunch(t *testing.T) {
+	devTrue, err := proto.Marshal(&nodepb.UpdatePanelRequest{Dev: proto.Bool(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, contentType, body, wantMsg string
+	}{
+		{"unparseable dev form value", "application/x-www-form-urlencoded", url.Values{"dev": {"notabool"}}.Encode(), "invalid data"},
+		{"dev channel over form", "application/x-www-form-urlencoded", url.Values{"dev": {"true"}}.Encode(), panel.ErrDevChannelRemoved.Error()},
+		{"dev channel over protobuf", wirecodec.MediaTypeProtobuf, string(devTrue), panel.ErrDevChannelRemoved.Error()},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			newHostTestDB(t)
+			engine := gin.New()
+			engine.Use(func(c *gin.Context) { c.Set("api_authed", true) })
+			engine.POST("/panel/api/server/updatePanel", (&ServerController{}).updatePanel)
 
-	form := url.Values{"dev": {"notabool"}}
-	req := httptest.NewRequest(http.MethodPost, "/panel/api/server/updatePanel", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	w := httptest.NewRecorder()
-	engine.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("status %d, body=%s", w.Code, w.Body.String())
+			req := httptest.NewRequest(http.MethodPost, "/panel/api/server/updatePanel", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", tc.contentType)
+			w := httptest.NewRecorder()
+			engine.ServeHTTP(w, req)
+			var env hostEnvelope
+			if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil {
+				t.Fatalf("decode envelope: %v body=%s", err, w.Body.String())
+			}
+			if env.Success || !strings.Contains(env.Msg, tc.wantMsg) {
+				t.Fatalf("updatePanel = success %v msg %q, want failure mentioning %q", env.Success, env.Msg, tc.wantMsg)
+			}
+			if len(env.Obj) != 0 && string(env.Obj) != "null" {
+				t.Fatalf("updatePanel error response must not carry an obj/runId: got %s", env.Obj)
+			}
+		})
 	}
-	var env hostEnvelope
-	if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil {
-		t.Fatalf("decode envelope: %v body=%s", err, w.Body.String())
+}
+
+// setUpdateChannel stays routed for older callers, but may only select stable.
+func TestSetUpdateChannel_RefusesDev(t *testing.T) {
+	cases := []struct {
+		dev         string
+		wantSuccess bool
+		wantMsg     string
+	}{
+		{"true", false, panel.ErrDevChannelRemoved.Error()},
+		{"false", true, ""},
 	}
-	if env.Success {
-		t.Fatal("updatePanel with dev=notabool: success = true, want false")
-	}
-	if len(env.Obj) != 0 && string(env.Obj) != "null" {
-		t.Fatalf("updatePanel error response must not carry an obj/runId: got %s", env.Obj)
+	for _, tc := range cases {
+		t.Run("dev="+tc.dev, func(t *testing.T) {
+			newHostTestDB(t)
+			engine := gin.New()
+			engine.POST("/panel/api/server/setUpdateChannel", (&ServerController{}).setUpdateChannel)
+
+			req := httptest.NewRequest(http.MethodPost, "/panel/api/server/setUpdateChannel", strings.NewReader(url.Values{"dev": {tc.dev}}.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			w := httptest.NewRecorder()
+			engine.ServeHTTP(w, req)
+			var env hostEnvelope
+			if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil {
+				t.Fatalf("decode envelope: %v body=%s", err, w.Body.String())
+			}
+			if env.Success != tc.wantSuccess || !strings.Contains(env.Msg, tc.wantMsg) {
+				t.Fatalf("setUpdateChannel = success %v msg %q, want success %v mentioning %q", env.Success, env.Msg, tc.wantSuccess, tc.wantMsg)
+			}
+			var stored int64
+			if err := database.GetDB().Model(&model.Setting{}).Where("key = ? AND value = ?", "devChannelEnable", "true").Count(&stored).Error; err != nil {
+				t.Fatal(err)
+			}
+			if stored != 0 {
+				t.Fatal("setUpdateChannel persisted the dev channel")
+			}
+		})
 	}
 }

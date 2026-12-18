@@ -2375,12 +2375,10 @@ install_x-ui() {
         verify_release_checksum "https://github.com/rosalgee4-lgtm/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz" "${xui_folder}-linux-$(arch).tar.gz"
     else
         tag_version=$1
-        # The rolling dev channel ships under a fixed, non-semver tag that is
-        # force-moved to the latest main commit on every push. Accept `dev` as a
-        # convenient alias and skip the numeric floor check for it.
+        # This fork publishes no rolling dev build, so refuse its tag before downloading.
         if [[ "$tag_version" == "dev" || "$tag_version" == "dev-latest" ]]; then
-            tag_version="dev-latest"
-            echo -e "${yellow}正在安装滚动开发版（tag：dev-latest）。这是每次提交构建的预发布版，不是稳定版。${plain}"
+            echo -e "${red}本分支不提供开发版（dev-latest）。请安装最新稳定版，或指定版本号（例如 v3.12.2）。安装已退出。${plain}"
+            exit 1
         else
             tag_version_numeric=${tag_version#v}
             min_version="2.3.5"
@@ -2405,12 +2403,8 @@ install_x-ui() {
         fi
         verify_release_checksum "${url}" "${xui_folder}-linux-$(arch).tar.gz"
     fi
-    # x-ui.sh, x-ui.rc and the unit files must come from the same release as
-    # the binary; only the rolling dev build tracks main.
+    # x-ui.sh, x-ui.rc and the unit files must come from the same release as the binary.
     local script_ref="${tag_version}"
-    if [[ "${tag_version}" == "dev-latest" ]]; then
-        script_ref="main"
-    fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
     local required_files=("x-ui.sh")

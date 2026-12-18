@@ -64,8 +64,9 @@ _openapi:
       title: List Xray binary versions available for install on this host.
       url: '#list-xray-binary-versions-available-for-install-on-this-host'
     - depth: 2
-      title: Check whether a newer 3x-ui release is available on GitHub.
-      url: '#check-whether-a-newer-3x-ui-release-is-available-on-github'
+      title: Check whether a newer stable 3x-ui release is available on GitHub.
+        channel is always "stable".
+      url: '#check-whether-a-newer-stable-3x-ui-release-is-available-on-github-channel-is-always-stable'
     - depth: 2
       title: Report the outcome of the most recently launched panel self-update (see
         POST updatePanel). Compare the returned runId against the one
@@ -127,13 +128,14 @@ _openapi:
         newest release.
       url: '#download-and-install-the-specified-xray-version-pass-latest-for-the-newest-release'
     - depth: 2
-      title: Self-update the panel to the latest version. The server restarts on
-        success. Bearer-token callers need admin or node-admin scope.
-      url: '#self-update-the-panel-to-the-latest-version-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope'
+      title: Self-update the panel to the latest stable release. The server restarts
+        on success. Bearer-token callers need admin or node-admin scope.
+      url: '#self-update-the-panel-to-the-latest-stable-release-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope'
     - depth: 2
-      title: Toggle the panel update channel between stable and the rolling per-commit
-        dev release. Only effective on dev builds.
-      url: '#toggle-the-panel-update-channel-between-stable-and-the-rolling-per-commit-dev-release-only-effective-on-dev-builds'
+      title: 'Deprecated: the dev update channel has been removed and panel updates
+        always install the latest stable release. dev=false succeeds without
+        changes; dev=true is rejected with an error.'
+      url: '#deprecated-the-dev-update-channel-has-been-removed-and-panel-updates-always-install-the-latest-stable-release-devfalse-succeeds-without-changes-devtrue-is-rejected-with-an-error'
     - depth: 2
       title: Refresh the default GeoIP / GeoSite data files. Use the /:fileName
         variant to update one file.
@@ -240,8 +242,9 @@ _openapi:
         id: time-series-of-observatory-probe-results-for-one-outbound-tag-same-t-v-shape-as-the-other-history-endpoints
       - content: List Xray binary versions available for install on this host.
         id: list-xray-binary-versions-available-for-install-on-this-host
-      - content: Check whether a newer 3x-ui release is available on GitHub.
-        id: check-whether-a-newer-3x-ui-release-is-available-on-github
+      - content: Check whether a newer stable 3x-ui release is available on GitHub.
+          channel is always "stable".
+        id: check-whether-a-newer-stable-3x-ui-release-is-available-on-github-channel-is-always-stable
       - content: Report the outcome of the most recently launched panel self-update (see
           POST updatePanel). Compare the returned runId against the one
           updatePanel returned to tell this run apart from a stale result.
@@ -287,12 +290,13 @@ _openapi:
       - content: Download and install the specified Xray version. Pass "latest" for the
           newest release.
         id: download-and-install-the-specified-xray-version-pass-latest-for-the-newest-release
-      - content: Self-update the panel to the latest version. The server restarts on
-          success. Bearer-token callers need admin or node-admin scope.
-        id: self-update-the-panel-to-the-latest-version-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope
-      - content: Toggle the panel update channel between stable and the rolling
-          per-commit dev release. Only effective on dev builds.
-        id: toggle-the-panel-update-channel-between-stable-and-the-rolling-per-commit-dev-release-only-effective-on-dev-builds
+      - content: Self-update the panel to the latest stable release. The server restarts
+          on success. Bearer-token callers need admin or node-admin scope.
+        id: self-update-the-panel-to-the-latest-stable-release-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope
+      - content: 'Deprecated: the dev update channel has been removed and panel updates
+          always install the latest stable release. dev=false succeeds without
+          changes; dev=true is rejected with an error.'
+        id: deprecated-the-dev-update-channel-has-been-removed-and-panel-updates-always-install-the-latest-stable-release-devfalse-succeeds-without-changes-devtrue-is-rejected-with-an-error
       - content: Refresh the default GeoIP / GeoSite data files. Use the /:fileName
           variant to update one file.
         id: refresh-the-default-geoip--geosite-data-files-use-the-filename-variant-to-update-one-file

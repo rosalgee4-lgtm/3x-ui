@@ -807,24 +807,6 @@ update() {
     fi
 }
 
-update_dev() {
-    confirm "此操作会将 x-ui 更新到最新的开发版提交（滚动构建 'dev-latest'，并非稳定版），数据会保留。是否继续？" "y"
-    if [[ $? != 0 ]]; then
-        LOGE "已取消"
-        if [[ $# == 0 ]]; then
-            before_show_menu
-        fi
-        return 0
-    fi
-    # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
-    # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "开发版更新完成，面板已自动重启"
-        before_show_menu
-    fi
-}
-
 replace_xui_script() {
     local url="$1"
     local use_if_modified_since="$2"
@@ -1238,12 +1220,12 @@ check_config() {
                 start 0 > /dev/null 2>&1
             else
                 LOGE "IP 证书配置失败。"
-                echo -e "${yellow}可以稍后通过主菜单选项 20（SSL 证书管理）重试。${plain}"
+                echo -e "${yellow}可以稍后通过主菜单选项 19（SSL 证书管理）重试。${plain}"
                 start 0 > /dev/null 2>&1
             fi
         else
             echo -e "${yellow}访问地址：http://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
-            echo -e "${yellow}为了安全，请通过主菜单选项 20（SSL 证书管理）配置 SSL 证书${plain}"
+            echo -e "${yellow}为了安全，请通过主菜单选项 19（SSL 证书管理）配置 SSL 证书${plain}"
         fi
     fi
 }
@@ -4275,7 +4257,7 @@ migrate_to_postgres() {
     if check_status; then
         LOGI "迁移完成，面板现已运行在 PostgreSQL 上。"
     else
-        LOGE "面板未能启动。请查看日志（主菜单选项 17）。SQLite 数据保持不变。"
+        LOGE "面板未能启动。请查看日志（主菜单选项 16）。SQLite 数据保持不变。"
     fi
 }
 
@@ -4453,7 +4435,6 @@ show_usage() {
 │  ${blue}x-ui log${plain}                   - 查看日志                         │
 │  ${blue}x-ui banlog${plain}                - 查看 Fail2ban 封禁日志           │
 │  ${blue}x-ui update${plain}                - 更新                             │
-│  ${blue}x-ui update-dev${plain}            - 更新到开发版通道（最新）         │
 │  ${blue}x-ui update-all-geofiles${plain}   - 更新所有 Geo 文件                │
 │  ${blue}x-ui migrateDB [file]${plain}      - 转换 .db <-> .dump（SQLite）     │
 │  ${blue}x-ui pgclient [ver]${plain}        - 升级 pg_dump/pg_restore 工具     │
@@ -4471,42 +4452,41 @@ show_menu() {
 │────────────────────────────────────────────────│
 │  ${green}1.${plain} 安装                                       │
 │  ${green}2.${plain} 更新                                       │
-│  ${green}3.${plain} 更新到开发版通道（最新提交）               │
-│  ${green}4.${plain} 更新管理菜单                               │
-│  ${green}5.${plain} 安装旧版本                                 │
-│  ${green}6.${plain} 卸载                                       │
+│  ${green}3.${plain} 更新管理菜单                               │
+│  ${green}4.${plain} 安装旧版本                                 │
+│  ${green}5.${plain} 卸载                                       │
 │────────────────────────────────────────────────│
-│  ${green}7.${plain} 重置用户名和密码                           │
-│  ${green}8.${plain} 重置 Web 根路径                            │
-│  ${green}9.${plain} 重置设置                                   │
-│  ${green}10.${plain} 修改端口                                  │
-│  ${green}11.${plain} 查看当前设置                              │
+│  ${green}6.${plain} 重置用户名和密码                           │
+│  ${green}7.${plain} 重置 Web 根路径                            │
+│  ${green}8.${plain} 重置设置                                   │
+│  ${green}9.${plain} 修改端口                                   │
+│  ${green}10.${plain} 查看当前设置                              │
 │────────────────────────────────────────────────│
-│  ${green}12.${plain} 启动                                      │
-│  ${green}13.${plain} 停止                                      │
-│  ${green}14.${plain} 重启                                      │
-│  ${green}15.${plain} 重启 Xray                                 │
-│  ${green}16.${plain} 查看状态                                  │
-│  ${green}17.${plain} 日志管理                                  │
+│  ${green}11.${plain} 启动                                      │
+│  ${green}12.${plain} 停止                                      │
+│  ${green}13.${plain} 重启                                      │
+│  ${green}14.${plain} 重启 Xray                                 │
+│  ${green}15.${plain} 查看状态                                  │
+│  ${green}16.${plain} 日志管理                                  │
 │────────────────────────────────────────────────│
-│  ${green}18.${plain} 启用开机自启                              │
-│  ${green}19.${plain} 取消开机自启                              │
+│  ${green}17.${plain} 启用开机自启                              │
+│  ${green}18.${plain} 取消开机自启                              │
 │────────────────────────────────────────────────│
-│  ${green}20.${plain} SSL 证书管理                              │
-│  ${green}21.${plain} Cloudflare SSL 证书                       │
-│  ${green}22.${plain} IP 限制管理                               │
-│  ${green}23.${plain} 防火墙管理                                │
-│  ${green}24.${plain} SSH 端口转发管理                          │
-│  ${green}25.${plain} PostgreSQL 管理                           │
+│  ${green}19.${plain} SSL 证书管理                              │
+│  ${green}20.${plain} Cloudflare SSL 证书                       │
+│  ${green}21.${plain} IP 限制管理                               │
+│  ${green}22.${plain} 防火墙管理                                │
+│  ${green}23.${plain} SSH 端口转发管理                          │
+│  ${green}24.${plain} PostgreSQL 管理                           │
 │────────────────────────────────────────────────│
-│  ${green}26.${plain} 启用 BBR                                  │
-│  ${green}27.${plain} 更新 Geo 文件                             │
-│  ${green}28.${plain} Speedtest by Ookla                        │
-│  ${green}29.${plain} Librespeed                                │
+│  ${green}25.${plain} 启用 BBR                                  │
+│  ${green}26.${plain} 更新 Geo 文件                             │
+│  ${green}27.${plain} Speedtest by Ookla                        │
+│  ${green}28.${plain} Librespeed                                │
 ╚────────────────────────────────────────────────╝
 "
     show_status
-    echo && read -rp "请输入选项 [0-29]: " num
+    echo && read -rp "请输入选项 [0-28]: " num
 
     case "${num}" in
         0)
@@ -4519,84 +4499,81 @@ show_menu() {
             check_install && update
             ;;
         3)
-            check_install && update_dev
-            ;;
-        4)
             check_install && update_menu
             ;;
-        5)
+        4)
             check_install && legacy_version
             ;;
-        6)
+        5)
             check_install && uninstall
             ;;
-        7)
+        6)
             check_install && reset_user
             ;;
-        8)
+        7)
             check_install && reset_webbasepath
             ;;
-        9)
+        8)
             check_install && reset_config
             ;;
-        10)
+        9)
             check_install && set_port
             ;;
-        11)
+        10)
             check_install && check_config
             ;;
-        12)
+        11)
             check_install && start
             ;;
-        13)
+        12)
             check_install && stop
             ;;
-        14)
+        13)
             check_install && restart
             ;;
-        15)
+        14)
             check_install && restart_xray
             ;;
-        16)
+        15)
             check_install && status
             ;;
-        17)
+        16)
             check_install && show_log
             ;;
-        18)
+        17)
             check_install && enable
             ;;
-        19)
+        18)
             check_install && disable
             ;;
-        20)
+        19)
             ssl_cert_issue_main
             ;;
-        21)
+        20)
             ssl_cert_issue_CF
             ;;
-        22)
+        21)
             iplimit_main
             ;;
-        23)
+        22)
             firewall_menu
             ;;
-        24)
+        23)
             SSH_port_forwarding
             ;;
-        25)
+        24)
             postgresql_menu
             ;;
-        26)
+        25)
             bbr_menu
             ;;
-        27)
+        26)
             update_geo
             ;;
-        28)
+        27)
             run_speedtest
             ;;
-        29)
+        28)
             run_librespeed
             ;;
         *)
@@ -4642,9 +4619,6 @@ if [[ $# -gt 0 ]]; then
             ;;
         "update")
             check_install 0 && update 0
-            ;;
-        "update-dev")
-            check_install 0 && update_dev 0
             ;;
         "legacy")
             check_install 0 && legacy_version 0
