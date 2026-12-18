@@ -208,7 +208,7 @@ AmneziaWG 的 3.1 混淆参数是第二组这样的配对：在 Go 中由
 - SQLite 迁移到 PostgreSQL：`x-ui migrate-db --dsn "postgres://..."`，然后在
   那个文件中设置 `XUI_DB_TYPE`/`XUI_DB_DSN`，再 `systemctl restart x-ui`。
   源 SQLite 文件保留在原处。
-- Docker 镜像 `ghcr.io/mhsanaei/3x-ui`；PostgreSQL profile
+- Docker 镜像 `ghcr.io/rosalgee4-lgtm/3x-ui`；PostgreSQL profile
   `docker compose --profile postgres up -d`。Fail2ban 的 IP 限制执行需要
   `NET_ADMIN` + `NET_RAW`（compose 已授予；直接 `docker run` 必须加上
   `--cap-add=NET_ADMIN --cap-add=NET_RAW`）。
