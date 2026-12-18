@@ -111,4 +111,29 @@ describe('link-label parseLinkParts', () => {
     expect(parts?.port).toBe('8443');
     expect(parts?.remark).toBe('tuic-remark');
   });
+
+  it.each([
+    [
+      'anytls://pw@example.com:8443/?insecure=0&security=tls&sni=a.example.com#any',
+      { protocol: 'AnyTLS', network: '', security: 'TLS', remark: 'any', port: '8443' },
+    ],
+    [
+      'anytls://pw@example.com:443/?insecure=0&pbk=key&security=reality&sid=a3f1#any-r',
+      { protocol: 'AnyTLS', network: '', security: 'REALITY', remark: 'any-r', port: '443' },
+    ],
+    [
+      'naive+https://id:pw@example.com:443/?sni=n.example.com#naive',
+      { protocol: 'NaiveProxy', network: 'H2', security: 'TLS', remark: 'naive', port: '443' },
+    ],
+    [
+      'juicity://id:pw@example.com:8443?allow_insecure=0&congestion_control=bbr#jc',
+      { protocol: 'Juicity', network: 'QUIC', security: 'TLS', remark: 'jc', port: '8443' },
+    ],
+    [
+      'snell://psk@example.com:44046?obfs=http&version=5#sn',
+      { protocol: 'Snell', network: '', security: '', remark: 'sn', port: '44046' },
+    ],
+  ])('labels the native relay link %s', (link, parts) => {
+    expect(parseLinkParts(link)).toEqual(parts);
+  });
 });

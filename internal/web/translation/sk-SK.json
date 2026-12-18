@@ -756,6 +756,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "Z tejto počiatočnej hodnoty panel odvodí jedinečnú cestu spx každého klienta. Nová hodnota zmení cesty všetkým klientom.",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY vyžaduje, aby sieť Shadowsocks bola iba TCP. Natívne UDP nie je chránené REALITY.",
+        "relaySecurityUnsupported": "Tento protokol nepodporuje zvolené zabezpečenie.",
+        "relayTlsCertificateRequired": "Tento protokol potrebuje serverový certifikát s použitím encipherment; certifikáty issue a verify sa nepoužívajú.",
+        "relayMasterKeyLogUnsupported": "Tento protokol nemôže zapisovať záznam hlavných kľúčov REALITY. Na uloženie vymažte Záznam hlavných kľúčov TLS.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY sa distribuuje iba cez JSON odber Xray. Exporty ss://, QR, Clash/Mihomo a iné URI tento inbound vynechajú namiesto zníženia ochrany.",
         "getNewCert": "Získať nový certifikát",
         "mldsa65Seed": "Počiatočná hodnota mldsa65",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban nie je vo Windows dostupný, preto nemožno vynútiť limit IP adries.",
       "limitIpDisabled": "Funkcia limitu IP adries je na tomto serveri vypnutá.",
       "password": "Heslo",
-      "passwordDesc": "Používajú ho klienti Trojan, Shadowsocks, TUIC a MASQUE. Pri VLESS, VMess, Hysteria a WireGuard sa ignoruje.",
+      "passwordDesc": "Používajú ho klienti Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell a MASQUE. Pri VLESS, VMess, Hysteria a WireGuard sa ignoruje.",
       "subId": "ID odberu",
       "subIdDesc": "Slúži aj ako pozývací kód klienta do Telegram bota. Kto ho pošle botovi, priradí sa k tomuto klientovi. Použite dlhé náhodné ID. Krátke alebo odhadnuteľné ID si môže privlastniť niekto iný.",
       "online": "Online",
@@ -2728,6 +2731,25 @@
         "sni": "SNI",
         "sniHint": "Názov servera TLS v klientskom profile.",
         "sniRequired": "Zadajte doménu na automatické doplnenie ciest k certifikátom."
+      },
+      "anytls": {
+        "paddingScheme": "Schéma výplne",
+        "paddingSchemeHint": "Jedno pravidlo na riadok, napríklad stop=8 alebo 0=30-30. Ak chcete použiť predvolenú schému protokolu, nechajte pole prázdne.",
+        "paddingSchemeInvalid": "Neplatná schéma výplne. Na každý riadok napíšte jedno pravidlo kľúč=hodnota, pridajte riadok stop=<počet> a v ostatných riadkoch uveďte rozsahy min-max alebo c oddelené čiarkami."
+      },
+      "juicity": {
+        "congestionControl": "Riadenie zahltenia",
+        "congestionControlHint": "Algoritmus, ktorý používa server a ktorý sa zapisuje do zdieľaného odkazu pre klientov."
+      },
+      "snell": {
+        "version": "Verzia",
+        "versionHint": "v5 sa poskytuje cez TCP protokol kompatibilný s v4; tento server nespúšťa režim QUIC proxy Snell v5.",
+        "obfs": "Obfuskácia",
+        "obfsHint": "Maskuje prevádzku ako HTTP alebo TLS. Klienti musia používať rovnaký režim.",
+        "obfsHost": "Hostiteľ obfuskácie",
+        "obfsHostHint": "Názov hostiteľa, ktorý sa zapisuje do zdieľaného odkazu pre obfuskáciu. Ak majú klienti použiť svoju predvolenú hodnotu, nechajte pole prázdne.",
+        "udp": "Preposielanie UDP",
+        "udpHint": "Povolí klientom preposielať UDP cez tento vstup."
       },
       "tun": {
         "userLevel": "Používateľská úroveň"

@@ -2,6 +2,7 @@ package sub
 
 import (
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -9,6 +10,11 @@ import (
 // clashProxyFromExternal converts a pasted share link into a mihomo/Clash proxy
 // entry, or nil when Clash can't represent it — the same gate getProxies runs.
 func (s *SubClashService) clashProxyFromExternal(rawLink, name string) map[string]any {
+	if scheme, _, _ := strings.Cut(strings.TrimSpace(rawLink), "://"); strings.EqualFold(scheme, "anytls") {
+		return clashAnyTLSFromExternal(rawLink, name)
+	} else if strings.EqualFold(scheme, "snell") {
+		return clashSnellFromExternal(rawLink, name)
+	}
 	ob := parseExternalLink(rawLink)
 	if ob == nil {
 		return nil
@@ -134,6 +140,85 @@ func clashHysteriaFromExternal(settings, stream map[string]any, name string) map
 	tls, _ := stream["tlsSettings"].(map[string]any)
 	applyHysteriaTLS(proxy, tls, tls)
 	applyHysteriaFinalMask(proxy, stream)
+	return proxy
+}
+
+// relayLinkServer splits a native relay link into its URL and dialable server, or nil.
+func relayLinkServer(rawLink string) (*url.URL, string, int) {
+	link, err := url.Parse(strings.TrimSpace(rawLink))
+	if err != nil || link.User == nil || link.Hostname() == "" {
+		return nil, "", 0
+	}
+	port, err := strconv.Atoi(link.Port())
+	if err != nil || port <= 0 || port > 65535 {
+		return nil, "", 0
+	}
+	return link, link.Hostname(), port
+}
+
+// clashAnyTLSFromExternal reads an anytls:// link the way mihomo's own converter does,
+// plus the alpn/fp keys the panel writes; mihomo has no AnyTLS REALITY, so those drop.
+func clashAnyTLSFromExternal(rawLink, name string) map[string]any {
+	link, server, port := relayLinkServer(rawLink)
+	if link == nil {
+		return nil
+	}
+	query := link.Query()
+	if security := query.Get("security"); security != "" && !strings.EqualFold(security, "tls") {
+		return nil
+	}
+	password, ok := link.User.Password()
+	if !ok {
+		password = link.User.Username()
+	}
+	if password == "" {
+		return nil
+	}
+	proxy := map[string]any{"name": name, "type": "anytls", "server": server, "port": port, "password": password, "udp": true}
+	if sni := query.Get("sni"); sni != "" {
+		proxy["sni"] = sni
+	}
+	if alpn := clashStringList(query.Get("alpn")); len(alpn) > 0 {
+		proxy["alpn"] = alpn
+	}
+	if fp := query.Get("fp"); fp != "" {
+		proxy["client-fingerprint"] = fp
+	}
+	if query.Get("insecure") == "1" {
+		proxy["skip-cert-verify"] = true
+	}
+	if fingerprint := mihomoCertFingerprint(query.Get("hpkp")); fingerprint != "" {
+		proxy["fingerprint"] = fingerprint
+	}
+	return proxy
+}
+
+// clashSnellFromExternal reads the snell:// form genRelayLink writes: psk userinfo, version,
+// obfs, obfs-host and udp.
+func clashSnellFromExternal(rawLink, name string) map[string]any {
+	link, server, port := relayLinkServer(rawLink)
+	if link == nil || link.User.Username() == "" {
+		return nil
+	}
+	query := link.Query()
+	version, err := strconv.Atoi(query.Get("version"))
+	if err != nil || version < 1 || version > 5 {
+		return nil
+	}
+	// mihomo refuses the whole proxy when UDP is asked of Snell v1/v2.
+	udp, _ := strconv.ParseBool(query.Get("udp"))
+	udp = udp && version >= 3
+	proxy := map[string]any{
+		"name": name, "type": "snell", "server": server, "port": port,
+		"psk": link.User.Username(), "version": version, "udp": udp,
+	}
+	if obfs := query.Get("obfs"); obfs != "" {
+		options := map[string]any{"mode": obfs}
+		if host := query.Get("obfs-host"); host != "" {
+			options["host"] = host
+		}
+		proxy["obfs-opts"] = options
+	}
 	return proxy
 }
 

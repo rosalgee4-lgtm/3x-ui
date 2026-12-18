@@ -763,6 +763,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "Semente por cliente — o painel deriva dela um caminho spx único para cada cliente; regenere para rotacionar os caminhos de todos",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY exige que a rede do Shadowsocks seja somente TCP. UDP nativo não é protegido pelo REALITY.",
+        "relaySecurityUnsupported": "Este protocolo não oferece suporte à segurança selecionada.",
+        "relayTlsCertificateRequired": "Este protocolo precisa de um certificado de servidor com uso encipherment; certificados issue e verify não são servidos.",
+        "relayMasterKeyLogUnsupported": "Este protocolo não pode gravar um log de chaves mestras do REALITY. Limpe Log da chave mestra para salvar.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY é distribuído apenas pela assinatura JSON do Xray. Exportações ss://, QR, Clash/Mihomo e outras URIs omitem este inbound em vez de rebaixá-lo.",
         "getNewCert": "Obter novo certificado",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "O Fail2ban não está disponível no Windows, portanto o limite de IP não pode ser aplicado.",
       "limitIpDisabled": "O recurso de limite de IP está desativado neste servidor.",
       "password": "Senha",
-      "passwordDesc": "Usada pelos clientes Trojan, Shadowsocks, TUIC e MASQUE; ignorada para VLESS, VMess, Hysteria e WireGuard.",
+      "passwordDesc": "Usada pelos clientes Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell e MASQUE; ignorada para VLESS, VMess, Hysteria e WireGuard.",
       "subId": "ID da assinatura",
       "subIdDesc": "Também funciona como código de convite deste cliente no bot do Telegram: quem enviá-lo ao bot fica vinculado a este cliente. Mantenha-o longo e aleatório — um ID curto ou fácil de adivinhar pode ser reivindicado por outra pessoa.",
       "online": "Online",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "Nome do servidor TLS no perfil do cliente.",
         "sniRequired": "Informe um domínio para preencher os caminhos do certificado."
+      },
+      "anytls": {
+        "paddingScheme": "Esquema de preenchimento",
+        "paddingSchemeHint": "Uma regra por linha, como stop=8 ou 0=30-30. Deixe vazio para usar o padrão do protocolo.",
+        "paddingSchemeInvalid": "Esquema de preenchimento inválido. Escreva uma regra chave=valor por linha, inclua uma linha stop=<número> e use nas demais linhas intervalos mín-máx ou c separados por vírgulas."
+      },
+      "juicity": {
+        "congestionControl": "Controle de congestionamento",
+        "congestionControlHint": "Algoritmo usado pelo servidor e gravado no link de compartilhamento para os clientes."
+      },
+      "snell": {
+        "version": "Versão",
+        "versionHint": "v5 é servido pelo protocolo TCP compatível com v4; este servidor não executa o modo proxy QUIC do Snell v5.",
+        "obfs": "Ofuscação",
+        "obfsHint": "Disfarça o tráfego como HTTP ou TLS. Os clientes devem usar o mesmo modo.",
+        "obfsHost": "Host de ofuscação",
+        "obfsHostHint": "Nome de host gravado no link de compartilhamento para a ofuscação. Deixe vazio para que os clientes usem o padrão deles.",
+        "udp": "Retransmissão UDP",
+        "udpHint": "Permite que os clientes retransmitam UDP por esta entrada."
       },
       "tun": {
         "userLevel": "Nível do Usuário"

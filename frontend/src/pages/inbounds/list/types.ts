@@ -19,6 +19,8 @@ export type ProtocolFlags = {
   isWireguard?: boolean;
   isAmneziawg?: boolean;
   isTuic?: boolean;
+  isJuicity?: boolean;
+  isNativeRelayTcp?: boolean;
   isTunnel?: boolean;
 };
 

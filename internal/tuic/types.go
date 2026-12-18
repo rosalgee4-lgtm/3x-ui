@@ -36,7 +36,11 @@ type TuicClientSettings struct {
 }
 
 type Instance struct {
-	Id                    int
+	Id       int
+	Protocol model.Protocol
+	// Settings and StreamSettings are the inbound's raw JSON, read by non-TUIC drivers.
+	Settings              string
+	StreamSettings        string
 	Tag                   string
 	Listen                string
 	Port                  int
@@ -59,6 +63,9 @@ func (inst Instance) BindTo() string {
 }
 
 func (inst Instance) StructuralFingerprint() string {
+	if driver, ok := driverFor(inst.Protocol); ok {
+		return strings.Join([]string{string(inst.Protocol), inst.BindTo(), driver.Fingerprint(inst)}, "|")
+	}
 	parts := []string{
 		inst.BindTo(),
 		fingerprintMaterial(inst.Certificate),
@@ -106,8 +113,11 @@ func ConfiguredInstanceFromInbound(ib *model.Inbound) (Instance, bool) {
 }
 
 func instanceFromInbound(ib *model.Inbound, includeDisabled bool) (Instance, bool) {
-	if ib == nil || ib.Protocol != model.TUIC {
+	if ib == nil {
 		return Instance{}, false
+	}
+	if ib.Protocol != model.TUIC {
+		return driverInstanceFromInbound(ib, includeDisabled)
 	}
 
 	var parsed struct {
@@ -252,6 +262,7 @@ func instanceFromInbound(ib *model.Inbound, includeDisabled bool) (Instance, boo
 
 	return Instance{
 		Id:                    ib.Id,
+		Protocol:              model.TUIC,
 		Tag:                   ib.Tag,
 		Listen:                ib.Listen,
 		Port:                  ib.Port,

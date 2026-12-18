@@ -83,6 +83,10 @@ const TRACKED_PROTOCOLS: readonly string[] = [
   Protocols.MTPROTO,
   Protocols.AMNEZIAWG,
   Protocols.TUIC,
+  Protocols.ANYTLS,
+  Protocols.NAIVE,
+  Protocols.JUICITY,
+  Protocols.SNELL,
   Protocols.MASQUE,
 ];
 

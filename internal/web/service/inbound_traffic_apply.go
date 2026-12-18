@@ -149,7 +149,7 @@ func (s *InboundService) applyTrafficMutationBatch(b *trafficMutationBatch) bool
 			s.applyLocalAmneziaWG(plan.inbound.Id)
 			continue
 		}
-		if plan.inbound.Protocol == model.TUIC {
+		if plan.inbound.Protocol.IsNativeRelay() {
 			s.applyLocalTuic(plan.inbound.Id)
 			continue
 		}

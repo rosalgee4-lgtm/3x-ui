@@ -96,7 +96,7 @@ func TestEnsureHotUpdatesUsersWithoutRestart(t *testing.T) {
 		t.Fatalf("Ensure failed: %v", err)
 	}
 
-	server1 := m.servers[12].server
+	server1 := m.servers[12].server.(*Server)
 
 	// Update user list without changing port or certs
 	inst.Clients = append(inst.Clients, TuicClientSettings{
@@ -109,7 +109,7 @@ func TestEnsureHotUpdatesUsersWithoutRestart(t *testing.T) {
 		t.Fatalf("Ensure with updated clients failed: %v", err)
 	}
 
-	server2 := m.servers[12].server
+	server2 := m.servers[12].server.(*Server)
 	if server1 != server2 {
 		t.Fatal("expected server instance to be reused across user updates (zero-downtime hot update)")
 	}
@@ -187,7 +187,7 @@ func TestEnsureUpdatesControllerWithoutRestartForNewConnections(t *testing.T) {
 	if err := m.Ensure(inst); err != nil {
 		t.Fatalf("Ensure failed: %v", err)
 	}
-	server := m.servers[inst.Id].server
+	server := m.servers[inst.Id].server.(*Server)
 
 	dial := func() *quic.Conn {
 		t.Helper()
@@ -212,7 +212,7 @@ func TestEnsureUpdatesControllerWithoutRestartForNewConnections(t *testing.T) {
 	if err := m.Ensure(inst); err != nil {
 		t.Fatalf("Ensure after CUBIC update failed: %v", err)
 	}
-	if m.servers[inst.Id].server != server {
+	if m.servers[inst.Id].server.(*Server) != server {
 		t.Fatal("changing congestion control restarted the listener")
 	}
 	if err := connBBR.Context().Err(); err != nil {
@@ -395,5 +395,26 @@ func TestManagerRequeuesClientTrafficWithoutLosingDeltas(t *testing.T) {
 	}
 	if _, got = m.CollectAllTraffic(); len(got) != 0 {
 		t.Fatalf("requeued traffic was collected more than once: %+v", got)
+	}
+}
+
+func TestReconcileSnapshotSkipsASnapshotOvertakenByACredentialChange(t *testing.T) {
+	m := &Manager{servers: map[int]*managed{}, lastStartErr: map[int]string{}}
+	stale := m.CredentialEpoch()
+	m.Remove(77)
+	if m.ReconcileSnapshot(stale, nil) {
+		t.Fatal("a snapshot read before the credential change was applied")
+	}
+	if !m.ReconcileSnapshot(m.CredentialEpoch(), nil) {
+		t.Fatal("a snapshot read after the change was refused")
+	}
+}
+
+func TestStopForDatabaseReplaceDropsTrafficCollectedFromTheOldDatabase(t *testing.T) {
+	m := &Manager{servers: map[int]*managed{}, lastStartErr: map[int]string{}, pendingTraffic: map[string]ClientTrafficDelta{}}
+	m.RequeueClientTraffic([]ClientTrafficDelta{{TrafficID: 7, Email: "old@x", Up: 10, Down: 20}})
+	m.StopForDatabaseReplace()
+	if _, clients := m.CollectAllTraffic(); len(clients) != 0 {
+		t.Fatalf("deltas = %+v, want none carried into the restored database", clients)
 	}
 }

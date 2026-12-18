@@ -10,7 +10,7 @@ import (
 )
 
 type managed struct {
-	server       *Server
+	server       RelayServer
 	tag          string
 	structuralFP string
 	usersFP      string
@@ -59,7 +59,7 @@ func (m *Manager) HasClient(email string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, mg := range m.servers {
-		if mg.server != nil && mg.server.IsRunning() && mg.server.users.hasClient(email) {
+		if mg.server != nil && mg.server.IsRunning() && mg.server.HasClient(email) {
 			return true
 		}
 	}
@@ -75,7 +75,7 @@ func (m *Manager) Ensure(inst Instance) error {
 }
 
 func (m *Manager) ensureLocked(inst Instance) error {
-	if err := ValidateClients(inst.Clients); err != nil {
+	if err := inst.ValidateClients(); err != nil {
 		return err
 	}
 	if len(inst.Clients) == 0 {
@@ -105,7 +105,7 @@ func (m *Manager) ensureLocked(inst Instance) error {
 		if m.lastStartErr[inst.Id] != err.Error() {
 			m.lastStartErr[inst.Id] = err.Error()
 			if tuicLogWarn >= parseLogLevel(inst.LogLevel) {
-				logger.Warningf("tuic: inbound %d (%s): failed to start server: %v", inst.Id, inst.Tag, err)
+				logger.Warningf("%s: inbound %d (%s): failed to start server: %v", inst.protocolName(), inst.Id, inst.Tag, err)
 			}
 		}
 		return err
@@ -121,19 +121,19 @@ func (m *Manager) ensureLocked(inst Instance) error {
 	return nil
 }
 
-func (m *Manager) startLocked(inst Instance) (*Server, error) {
+func (m *Manager) startLocked(inst Instance) (RelayServer, error) {
 	relay := &SocksRelay{
 		Gate:      ManagedRelayGate(SOCKSPortForInbound(inst.Id)),
 		InboundID: inst.Id,
 		Addr:      fmt.Sprintf("127.0.0.1:%d", SOCKSPortForInbound(inst.Id)),
 		Password:  SocksPassword(),
 	}
-	server, err := NewServer(inst, relay)
+	server, err := newRelayServer(inst, relay)
 	if err != nil {
-		return nil, fmt.Errorf("tuic: init server for %d: %w", inst.Id, err)
+		return nil, fmt.Errorf("%s: init server for %d: %w", inst.protocolName(), inst.Id, err)
 	}
 	if err := server.Start(); err != nil {
-		return nil, fmt.Errorf("tuic: start server on %s for %d: %w", inst.BindTo(), inst.Id, err)
+		return nil, fmt.Errorf("%s: start server on %s for %d: %w", inst.protocolName(), inst.BindTo(), inst.Id, err)
 	}
 	return server, nil
 }
@@ -258,6 +258,22 @@ func (m *Manager) removeLocked(id int) {
 func (m *Manager) Reconcile(desired []Instance) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.reconcileLocked(desired)
+}
+
+// ReconcileSnapshot applies desired only if no credential change landed since epoch was read;
+// an older snapshot would hand a just-revoked client its credentials back until the next tick.
+func (m *Manager) ReconcileSnapshot(epoch uint64, desired []Instance) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.credentialEpoch.Load() != epoch {
+		return false
+	}
+	m.reconcileLocked(desired)
+	return true
+}
+
+func (m *Manager) reconcileLocked(desired []Instance) {
 	m.credentialEpoch.Add(1)
 	defer m.credentialEpoch.Add(1)
 
@@ -277,6 +293,15 @@ func (m *Manager) Reconcile(desired []Instance) {
 	}
 }
 
+// StopForDatabaseReplace stops every listener and drops its uncollected traffic: the deltas
+// carry row ids of the database being replaced, so the restored one would credit them to others.
+func (m *Manager) StopForDatabaseReplace() {
+	m.StopAll()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.pendingTraffic = make(map[string]ClientTrafficDelta)
+}
+
 func (m *Manager) StopAll() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -286,4 +311,22 @@ func (m *Manager) StopAll() {
 		m.stopAndDrainLocked(mg)
 	}
 	m.servers = make(map[int]*managed)
+}
+
+func newRelayServer(inst Instance, relay *SocksRelay) (RelayServer, error) {
+	if driver, ok := driverFor(inst.Protocol); ok {
+		return driver.NewServer(inst, relay)
+	}
+	server, err := NewServer(inst, relay)
+	if err != nil {
+		return nil, err
+	}
+	return server, nil
+}
+
+func (inst Instance) protocolName() string {
+	if inst.Protocol == "" {
+		return "tuic"
+	}
+	return string(inst.Protocol)
 }

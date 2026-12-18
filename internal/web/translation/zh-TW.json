@@ -712,6 +712,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "各客戶端的種子——面板據此為每個客戶端衍生唯一的 spx 路徑；重新產生可輪換所有客戶端的路徑",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY 要求 Shadowsocks 網路僅使用 TCP。原生 UDP 不受 REALITY 保護。",
+        "relaySecurityUnsupported": "此協定不支援所選的安全類型。",
+        "relayTlsCertificateRequired": "此協定需要用途為 encipherment 的伺服器憑證；issue 與 verify 憑證不會用於交握。",
+        "relayMasterKeyLogUnsupported": "此協定無法寫入 REALITY 主金鑰日誌。請清空主金鑰日誌後再儲存。",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY 僅透過 Xray JSON 訂閱分發。ss://、QR Code、Clash/Mihomo 及其他 URI 匯出會略過此 inbound，而不會降級保護。",
         "getNewCert": "取得新憑證",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Windows 上不支援 Fail2ban，無法實施 IP 限制。",
       "limitIpDisabled": "此伺服器已停用 IP 限制功能。",
       "password": "密碼",
-      "passwordDesc": "用於 Trojan、Shadowsocks、TUIC 與 MASQUE 用戶端；VLESS、VMess、Hysteria 和 WireGuard 會忽略此項。",
+      "passwordDesc": "用於 Trojan、Shadowsocks、TUIC、AnyTLS、NaiveProxy、Juicity、Snell 與 MASQUE 用戶端；VLESS、VMess、Hysteria 和 WireGuard 會忽略此項。",
       "subId": "訂閱 ID",
       "subIdDesc": "同時作為此用戶端的 Telegram 機器人邀請碼：任何人將其傳送給機器人即會綁定到此用戶端。請保持足夠長且隨機——過短或容易猜到的 ID 可能被他人搶先綁定。",
       "online": "上線",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "用戶端設定檔中的 TLS 伺服器名稱。",
         "sniRequired": "請輸入網域以自動填入憑證路徑。"
+      },
+      "anytls": {
+        "paddingScheme": "填充方案",
+        "paddingSchemeHint": "每行一條規則，例如 stop=8 或 0=30-30。留空則使用協定預設方案。",
+        "paddingSchemeInvalid": "填充方案無效。每行寫一條 key=value 規則，必須包含一行 stop=<數量>，其餘各行的值為以逗號分隔的 min-max 範圍或 c。"
+      },
+      "juicity": {
+        "congestionControl": "壅塞控制演算法",
+        "congestionControlHint": "伺服器使用的演算法，同時寫入分享連結供用戶端使用。"
+      },
+      "snell": {
+        "version": "版本",
+        "versionHint": "v5 透過與 v4 相容的 TCP 協定提供；此伺服器不執行 Snell v5 的 QUIC 代理模式。",
+        "obfs": "混淆",
+        "obfsHint": "將流量偽裝為 HTTP 或 TLS。用戶端必須使用相同的模式。",
+        "obfsHost": "混淆主機名稱",
+        "obfsHostHint": "寫入分享連結、用於混淆握手的主機名稱。留空則由用戶端使用其預設值。",
+        "udp": "UDP 轉發",
+        "udpHint": "允許用戶端透過此入站轉發 UDP。"
       },
       "tun": {
         "userLevel": "用戶級別"

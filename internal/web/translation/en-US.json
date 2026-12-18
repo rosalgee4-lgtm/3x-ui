@@ -756,6 +756,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "Per-client seed — the panel derives a unique spx path for each client from it; regenerate to rotate everyone's paths",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY requires the Shadowsocks network to be TCP only. Native UDP is not protected by REALITY.",
+        "relaySecurityUnsupported": "This protocol does not support the selected security.",
+        "relayTlsCertificateRequired": "This protocol needs a server certificate with usage encipherment; issue and verify certificates are not served.",
+        "relayMasterKeyLogUnsupported": "This protocol cannot write a REALITY master key log. Clear Master Key Log to save.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY is distributed through the Xray JSON subscription only. ss://, QR, Clash/Mihomo and other URI exports omit this inbound instead of downgrading it.",
         "getNewCert": "Get New Cert",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban is not available on Windows, so the IP limit cannot be enforced.",
       "limitIpDisabled": "The IP limit feature is disabled on this server.",
       "password": "Password",
-      "passwordDesc": "Used by Trojan, Shadowsocks, TUIC, and MASQUE clients; ignored for VLESS, VMess, Hysteria, and WireGuard.",
+      "passwordDesc": "Used by Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell, and MASQUE clients; ignored for VLESS, VMess, Hysteria, and WireGuard.",
       "subId": "Subscription ID",
       "subIdDesc": "Also works as this client's Telegram bot invite code: whoever sends it to the bot is linked to this client. Keep it long and random — a short or guessable ID can be claimed by someone else.",
       "online": "Online",
@@ -2728,6 +2731,25 @@
         "sni": "SNI",
         "sniHint": "TLS server name in the client profile.",
         "sniRequired": "Enter a domain to auto-fill certificate paths."
+      },
+      "anytls": {
+        "paddingScheme": "Padding Scheme",
+        "paddingSchemeHint": "One rule per line, such as stop=8 or 0=30-30. Leave empty to use the protocol default.",
+        "paddingSchemeInvalid": "Invalid padding scheme. Write one key=value rule per line, include a stop=<count> line, and give every other line comma-separated min-max ranges or c."
+      },
+      "juicity": {
+        "congestionControl": "Congestion Control",
+        "congestionControlHint": "Algorithm used by the server and written into the share link for clients."
+      },
+      "snell": {
+        "version": "Version",
+        "versionHint": "v5 is served over the v4-compatible TCP wire; this server does not run the Snell v5 QUIC proxy mode.",
+        "obfs": "Obfuscation",
+        "obfsHint": "Disguises traffic as HTTP or TLS. Clients must use the same mode.",
+        "obfsHost": "Obfuscation Host",
+        "obfsHostHint": "Host name written into the share link for the obfuscation handshake. Leave empty to let clients use their default.",
+        "udp": "UDP Relay",
+        "udpHint": "Allow clients to relay UDP through this inbound."
       },
       "tun": {
         "userLevel": "User Level"

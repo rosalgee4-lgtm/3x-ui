@@ -27,9 +27,9 @@ const (
 func inboundTransports(protocol model.Protocol, streamSettings, settings string) transportBits {
 	// protocols that ignore streamSettings entirely.
 	switch protocol {
-	case model.Hysteria, model.WireGuard, model.AmneziaWG, model.TUIC:
+	case model.Hysteria, model.WireGuard, model.AmneziaWG, model.TUIC, model.Juicity:
 		return transportUDP
-	case model.MTProto:
+	case model.MTProto, model.AnyTLS, model.Naive, model.Snell:
 		return transportTCP
 	case model.MASQUE:
 		return masqueTransports(streamSettings)
@@ -121,6 +121,10 @@ type bindAddr struct {
 var loopbackBind = bindAddr{listen: "127.0.0.1"}
 
 func inboundBindAddr(ib *model.Inbound) bindAddr {
+	// Native relay listeners ignore sockopt and always bind dual-stack.
+	if ib.Protocol.IsNativeRelay() {
+		return bindAddr{listen: ib.Listen}
+	}
 	return bindAddr{listen: ib.Listen, v6only: streamV6Only(ib.StreamSettings)}
 }
 
@@ -378,7 +382,7 @@ func checkPortConflictTx(db *gorm.DB, inbound *model.Inbound, ignoreId int) (*po
 		forwardedBy.Transports = newBits
 		return forwardedBy, nil
 	}
-	if inbound.NodeID == nil && inbound.Protocol == model.TUIC && ignoreId > 0 {
+	if inbound.NodeID == nil && inbound.Protocol.IsNativeRelay() && ignoreId > 0 {
 		if self := tuicSocksSelfConflict(inbound, ignoreId); self != "" {
 			return nil, common.NewError(self)
 		}
@@ -591,7 +595,7 @@ func relayPortForwardOwner(db *gorm.DB, relayPort, id int) (*portConflictDetail,
 
 func checkTuicSocksConflict(db *gorm.DB, inbound *model.Inbound, ignoreId int, newBits transportBits) (*portConflictDetail, error) {
 	var candidates []*model.Inbound
-	q := db.Model(model.Inbound{}).Where("protocol = ? AND node_id IS NULL", model.TUIC)
+	q := db.Model(model.Inbound{}).Where("protocol IN ? AND node_id IS NULL", model.NativeRelayProtocols())
 	if ignoreId > 0 {
 		q = q.Where("id != ?", ignoreId)
 	}
@@ -621,7 +625,7 @@ func checkTuicSocksRelayCollision(db *gorm.DB, id int) (*portConflictDetail, err
 	relayPort := tuic.SOCKSPortForInbound(id)
 	var candidates []*model.Inbound
 	if err := db.Model(model.Inbound{}).
-		Where("protocol = ? AND node_id IS NULL AND id != ?", model.TUIC, id).
+		Where("protocol IN ? AND node_id IS NULL AND id != ?", model.NativeRelayProtocols(), id).
 		Find(&candidates).Error; err != nil {
 		return nil, err
 	}

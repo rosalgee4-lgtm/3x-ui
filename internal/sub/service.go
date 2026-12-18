@@ -930,7 +930,7 @@ func (s *SubService) loadInboundsBySubId(subId string) ([]*model.Inbound, error)
 		JOIN client_inbounds ON client_inbounds.inbound_id = inbounds.id
 		JOIN clients ON clients.id = client_inbounds.client_id
 		WHERE
-			inbounds.protocol in ('vmess','vless','trojan','shadowsocks','hysteria','wireguard','amneziawg','mtproto','tuic','masque')
+			inbounds.protocol in ('vmess','vless','trojan','shadowsocks','hysteria','wireguard','amneziawg','mtproto','tuic','masque','anytls','naive','juicity','snell')
 			AND clients.sub_id = ? AND inbounds.enable = ?
 	)`, subId, true).Order("sub_sort_index ASC").Order("id ASC")
 	if cached {
@@ -1111,6 +1111,8 @@ func (s *SubService) GetLink(inbound *model.Inbound, email string) string {
 		return s.genTuicLink(inbound, email)
 	case "masque":
 		return s.genMasqueLink(inbound, email)
+	case "anytls", "naive", "juicity", "snell":
+		return s.genRelayLink(inbound, email)
 	}
 	return ""
 }

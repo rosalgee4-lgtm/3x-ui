@@ -4510,7 +4510,11 @@
               "mtproto",
               "amneziawg",
               "tuic",
-              "masque"
+              "masque",
+              "anytls",
+              "naive",
+              "juicity",
+              "snell"
             ],
             "example": "vless",
             "type": "string"

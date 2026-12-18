@@ -754,6 +754,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "دانه‌ی هر کاربر — پنل از روی آن مسیر spx یکتا برای هر کاربر می‌سازد؛ برای چرخش مسیر همه، دوباره تولید کنید",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY نیازمند شبکه Shadowsocks فقط TCP است. UDP بومی توسط REALITY محافظت نمی‌شود.",
+        "relaySecurityUnsupported": "این پروتکل از امنیت انتخاب‌شده پشتیبانی نمی‌کند.",
+        "relayTlsCertificateRequired": "این پروتکل به یک گواهی سرور با کاربرد encipherment نیاز دارد؛ گواهی‌های issue و verify ارائه نمی‌شوند.",
+        "relayMasterKeyLogUnsupported": "این پروتکل نمی‌تواند لاگ کلید اصلی REALITY را بنویسد. برای ذخیره، لاگ کلید اصلی را خالی کنید.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY فقط از طریق اشتراک JSON ‏Xray توزیع می‌شود. خروجی‌های ss://، QR، Clash/Mihomo و سایر URIها این inbound را حذف می‌کنند و آن را به حالت کم‌امن‌تر تبدیل نمی‌کنند.",
         "getNewCert": "دریافت گواهی جدید",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban روی ویندوز در دسترس نیست، بنابراین محدودیت IP قابل اعمال نیست.",
       "limitIpDisabled": "قابلیت محدودیت IP روی این سرور غیرفعال است.",
       "password": "رمز عبور",
-      "passwordDesc": "توسط کلاینت‌های Trojan، Shadowsocks، TUIC و MASQUE استفاده می‌شود؛ برای VLESS، VMess، Hysteria و WireGuard نادیده گرفته می‌شود.",
+      "passwordDesc": "توسط کلاینت‌های Trojan، Shadowsocks، TUIC، AnyTLS، NaiveProxy، Juicity، Snell و MASQUE استفاده می‌شود؛ برای VLESS، VMess، Hysteria و WireGuard نادیده گرفته می‌شود.",
       "subId": "شناسه اشتراک",
       "subIdDesc": "این شناسه، کد دعوت این کاربر در ربات تلگرام هم هست: هر کسی آن را به ربات بفرستد به این کاربر متصل می‌شود. آن را طولانی و تصادفی نگه دارید؛ شناسهٔ کوتاه یا قابل حدس ممکن است توسط شخص دیگری تصاحب شود.",
       "online": "آنلاین",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "نام سرور TLS در پروفایل کلاینت.",
         "sniRequired": "برای تکمیل خودکار مسیرهای گواهی، دامنه را وارد کنید."
+      },
+      "anytls": {
+        "paddingScheme": "الگوی پدینگ",
+        "paddingSchemeHint": "هر قاعده را در یک خط بنویسید. برای استفاده از پیش‌فرض پروتکل، خالی بگذارید.",
+        "paddingSchemeInvalid": "الگوی پدینگ نامعتبر است. هر خط باید یک کلید و یک مقدار با علامت مساوی بین آن‌ها داشته باشد، یک خط stop با یک عدد لازم است و مقدار خط‌های دیگر بازه‌های عددی یا حرف c است که با ویرگول جدا می‌شوند."
+      },
+      "juicity": {
+        "congestionControl": "کنترل ازدحام",
+        "congestionControlHint": "الگوریتمی که سرور استفاده می‌کند و در لینک اشتراک‌گذاری برای کلاینت‌ها نوشته می‌شود."
+      },
+      "snell": {
+        "version": "نسخه",
+        "versionHint": "نسخه v5 روی پروتکل TCP سازگار با v4 ارائه می‌شود؛ این سرور حالت پروکسی QUIC در Snell v5 را اجرا نمی‌کند.",
+        "obfs": "مبهم‌سازی",
+        "obfsHint": "ترافیک را شبیه HTTP یا TLS نشان می‌دهد. کلاینت‌ها باید از همین حالت استفاده کنند.",
+        "obfsHost": "میزبان مبهم‌سازی",
+        "obfsHostHint": "نام میزبانی که برای دست‌دادن مبهم‌سازی در لینک اشتراک‌گذاری نوشته می‌شود. برای استفاده از پیش‌فرض کلاینت، خالی بگذارید.",
+        "udp": "رله UDP",
+        "udpHint": "به کلاینت‌ها اجازه می‌دهد UDP را از طریق این ورودی رله کنند."
       },
       "tun": {
         "userLevel": "سطح کاربر"

@@ -6,7 +6,7 @@ import type { HookAPI as ModalHookAPI } from 'antd/es/modal/useModal';
 
 import { HttpUtil, RandomUtil } from '@/utils';
 import { mergeCertPins, useRemoteCertPin } from '@/hooks/useRemoteCertPin';
-import { createTlsSettingsWithDefaultCert } from '@/lib/xray/inbound-tls-defaults';
+import { createInboundTlsSettingsWithDefaultCert } from '@/lib/xray/inbound-tls-defaults';
 import { RealityStreamSettingsSchema } from '@/schemas/protocols/security/reality';
 import type { InboundFormValues } from '@/schemas/forms/inbound-form';
 import type { RealityScanResult } from '@/generated/types';
@@ -366,7 +366,8 @@ export function useSecurityActions({
     delete cleaned.realitySettings;
     if (next === 'tls') {
       const network = (current.network as string | undefined) ?? '';
-      cleaned.tlsSettings = createTlsSettingsWithDefaultCert(network);
+      const protocol = (getValues('protocol') as string | undefined) ?? '';
+      cleaned.tlsSettings = createInboundTlsSettingsWithDefaultCert(protocol, network);
     }
     if (next === 'reality') {
       const reality = RealityStreamSettingsSchema.parse({}) as Record<string, unknown>;

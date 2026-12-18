@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createDefaultHttpInboundSettings,
+  createDefaultInboundSettings,
   createDefaultHysteriaClient,
   createDefaultHysteriaInboundSettings,
   createDefaultMixedInboundSettings,
@@ -20,8 +21,13 @@ import {
 } from '@/lib/xray/inbound-defaults';
 import {
   createHysteriaTlsSettingsWithDefaultCert,
+  createNativeRelayStreamSettings,
   createTlsSettingsWithDefaultCert,
 } from '@/lib/xray/inbound-tls-defaults';
+import { AnytlsInboundSettingsSchema } from '@/schemas/protocols/inbound/anytls';
+import { JuicityInboundSettingsSchema } from '@/schemas/protocols/inbound/juicity';
+import { NaiveInboundSettingsSchema } from '@/schemas/protocols/inbound/naive';
+import { SnellInboundSettingsSchema } from '@/schemas/protocols/inbound/snell';
 import { HttpInboundSettingsSchema } from '@/schemas/protocols/inbound/http';
 import {
   HysteriaClientSchema,
@@ -179,6 +185,114 @@ describe('createDefault*InboundSettings factories', () => {
   it('tuic', () => {
     const s = createDefaultTuicInboundSettings();
     expect(TuicInboundSettingsSchema.parse(s)).toEqual(s);
+  });
+});
+
+// The stored shapes internal/anytls, internal/snell and internal/sub/relay_links.go parse.
+describe('native relay inbound defaults', () => {
+  it.each([
+    ['anytls', AnytlsInboundSettingsSchema, { paddingScheme: '', clients: [] }],
+    ['naive', NaiveInboundSettingsSchema, { clients: [] }],
+    ['juicity', JuicityInboundSettingsSchema, { congestionControl: 'bbr', clients: [] }],
+    [
+      'snell',
+      SnellInboundSettingsSchema,
+      { version: 4, obfs: '', obfsHost: '', udp: true, clients: [] },
+    ],
+  ])('%s settings', (protocol, schema, stored) => {
+    const settings = createDefaultInboundSettings(protocol);
+    expect(settings).toEqual(stored);
+    expect(schema.parse(settings)).toEqual(stored);
+    expect(schema.parse({})).toEqual(stored);
+  });
+
+  it.each([
+    ['anytls', 'tls', ['h2', 'http/1.1'], 'chrome'],
+    ['naive', 'tls', ['h2', 'http/1.1'], 'chrome'],
+    ['juicity', 'tls', ['h3'], ''],
+  ])('%s starts on %s with one certificate slot', (protocol, security, alpn, fingerprint) => {
+    const stream = createNativeRelayStreamSettings(protocol);
+    expect(stream.network).toBe('tcp');
+    expect(stream.security).toBe(security);
+    const tls = stream.tlsSettings as {
+      alpn: string[];
+      certificates: unknown[];
+      settings: { fingerprint: string };
+    };
+    expect(tls.alpn).toEqual(alpn);
+    expect(tls.certificates).toHaveLength(1);
+    expect(tls.settings.fingerprint).toBe(fingerprint);
+    expect(stream.realitySettings).toBeUndefined();
+  });
+
+  it('snell starts without transport security', () => {
+    expect(createNativeRelayStreamSettings('snell')).toEqual({
+      network: 'tcp',
+      security: 'none',
+      tcpSettings: {},
+    });
+  });
+});
+
+// Mirrors internal/anytls/padding.go: the backend refuses a save with a scheme these reject.
+describe('AnytlsInboundSettingsSchema padding scheme', () => {
+  const parse = (paddingScheme: string) => AnytlsInboundSettingsSchema.safeParse({ paddingScheme });
+
+  it.each([
+    ['empty selects the default', ''],
+    ['stop only', 'stop=8'],
+    ['ranges and check marks', 'stop=3\n0=30-30\n1=100-400\n2=400-500,c,500-1000'],
+    ['CRLF line endings', 'stop=2\r\n0=10-20\r\n'],
+    ['equal bounds', 'stop=1\n0=9-9'],
+    ['the largest size a uint16 frame length holds', 'stop=1\n0=65535-65535'],
+    ['a scheme that still fits one frame', 'stop=1' + '\n0=1-1'.repeat(10921)],
+  ])('accepts %s', (_name, scheme) => {
+    expect(parse(scheme).success).toBe(true);
+  });
+
+  it.each([
+    ['no stop line', '0=30-30'],
+    ['a line without =', 'stop=8\n30-30'],
+    ['a negative stop', 'stop=-1'],
+    ['a non-numeric stop', 'stop=eight'],
+    ['a non-numeric key', 'stop=8\nfirst=30-30'],
+    ['a size without a range', 'stop=8\n0=30'],
+    ['a reversed range', 'stop=8\n0=40-30'],
+    ['an unknown marker', 'stop=8\n0=30-30,x'],
+    ['a blank line inside the scheme', 'stop=8\n\n0=30-30'],
+    ['a size above a uint16 frame length', 'stop=1\n0=0-65536'],
+    ['a scheme longer than one frame', 'stop=1' + '\n0=1-1'.repeat(11000)],
+  ])('rejects %s', (_name, scheme) => {
+    const result = parse(scheme);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => [issue.path, issue.message])).toEqual([
+      [['paddingScheme'], 'pages.xray.anytls.paddingSchemeInvalid'],
+    ]);
+  });
+});
+
+describe('Juicity and Snell settings schemas', () => {
+  it('accepts the three Juicity congestion controllers and no other', () => {
+    for (const congestionControl of ['bbr', 'cubic', 'new_reno']) {
+      expect(JuicityInboundSettingsSchema.parse({ congestionControl }).congestionControl).toBe(
+        congestionControl,
+      );
+    }
+    expect(JuicityInboundSettingsSchema.safeParse({ congestionControl: 'vegas' }).success).toBe(
+      false,
+    );
+  });
+
+  it('accepts Snell v4 and v5 with http or tls obfs and no other', () => {
+    expect(SnellInboundSettingsSchema.parse({ version: 5, obfs: 'tls', udp: false })).toEqual({
+      version: 5,
+      obfs: 'tls',
+      obfsHost: '',
+      udp: false,
+      clients: [],
+    });
+    expect(SnellInboundSettingsSchema.safeParse({ version: 3 }).success).toBe(false);
+    expect(SnellInboundSettingsSchema.safeParse({ obfs: 'quic' }).success).toBe(false);
   });
 });
 

@@ -17,6 +17,10 @@ const MULTI_USER_PROTOCOLS = new Set([
   'mtproto',
   'amneziawg',
   'tuic',
+  'anytls',
+  'naive',
+  'juicity',
+  'snell',
   'masque',
 ]);
 
@@ -67,9 +71,9 @@ export default function BulkAttachInboundsModal({
       const skipped = result.skipped?.length ?? 0;
       const errors = result.errors?.length ?? 0;
       if (errors > 0) {
-        messageApi.warning(
-          t('pages.inbounds.attachClientsResultMixed', { attached, skipped, errors }),
-        );
+        const base = t('pages.inbounds.attachClientsResultMixed', { attached, skipped, errors });
+        const firstError = result.errors[0] ?? '';
+        messageApi.warning(firstError ? `${base} — ${firstError}` : base);
       } else {
         messageApi.success(t('pages.inbounds.attachClientsResult', { attached, skipped }));
       }

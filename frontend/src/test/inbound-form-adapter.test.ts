@@ -635,3 +635,159 @@ it.each([true, false])(
     expect(saved.xhttpSettings.xPaddingBytes).toBe('200-300');
   },
 );
+
+// Stored JSON -> form values -> stored JSON for the panel-served relay protocols: the Go
+// listeners parse exactly these settings and streamSettings shapes.
+describe('native relay inbounds round-trip their stored JSON', () => {
+  const client = {
+    id: '11111111-1111-4111-8111-111111111111',
+    password: 'relay-pass',
+    email: 'alice@example.test',
+    limitIp: 0,
+    totalGB: 0,
+    expiryTime: 0,
+    enable: true,
+    tgId: 0,
+    subId: 'alice-sub',
+    comment: '',
+    reset: 0,
+  };
+  const tcpSettings = { acceptProxyProtocol: false };
+  const tlsSettings = (serverName: string, alpn: string[], fingerprint: string) => ({
+    serverName,
+    minVersion: '1.2',
+    maxVersion: '1.3',
+    cipherSuites: '',
+    rejectUnknownSni: false,
+    disableSystemRoot: false,
+    enableSessionResumption: false,
+    certificates: [
+      {
+        ocspStapling: 0,
+        oneTimeLoading: false,
+        usage: 'encipherment',
+        buildChain: false,
+        certificateFile: '/root/cert/fullchain.pem',
+        keyFile: '/root/cert/privkey.pem',
+      },
+    ],
+    alpn,
+    echServerKeys: '',
+    // The wire normalizer drops an empty uTLS fingerprint, as it does for Hysteria.
+    settings: {
+      ...(fingerprint ? { fingerprint } : {}),
+      echConfigList: '',
+      pinnedPeerCertSha256: [],
+      verifyPeerCertByName: '',
+    },
+  });
+  const realitySettings = {
+    show: false,
+    xver: 0,
+    target: 'yahoo.com:443',
+    serverNames: ['yahoo.com'],
+    privateKey: 'gKsDDfeKVJ5xY7d9A1J1Yf8U8zv1kq0y1tW8x0p8k1E',
+    minClientVer: '',
+    maxClientVer: '',
+    maxTimediff: 0,
+    shortIds: ['a3f1'],
+    mldsa65Seed: '',
+    settings: {
+      publicKey: 'Tx5yj1bRcOPHkdvT2pIAQ2zh0gQ8m4OPdnzqXJxxV3o',
+      fingerprint: 'chrome',
+      serverName: '',
+      spiderX: '/',
+      mldsa65Verify: '',
+    },
+  };
+
+  const stored: Array<[string, string, Record<string, unknown>, Record<string, unknown>]> = [
+    [
+      'anytls over TLS',
+      'anytls',
+      { paddingScheme: 'stop=2\n0=30-30\n1=100-400,c', clients: [client] },
+      {
+        network: 'tcp',
+        tcpSettings,
+        security: 'tls',
+        tlsSettings: tlsSettings('anytls.example.test', ['h2', 'http/1.1'], 'chrome'),
+      },
+    ],
+    [
+      'anytls over REALITY',
+      'anytls',
+      { paddingScheme: '', clients: [client] },
+      { network: 'tcp', tcpSettings, security: 'reality', realitySettings },
+    ],
+    [
+      'naive',
+      'naive',
+      { clients: [client] },
+      {
+        network: 'tcp',
+        tcpSettings,
+        security: 'tls',
+        tlsSettings: tlsSettings('naive.example.test', ['h2', 'http/1.1'], 'chrome'),
+      },
+    ],
+    [
+      'juicity',
+      'juicity',
+      { congestionControl: 'cubic', clients: [client] },
+      {
+        network: 'tcp',
+        tcpSettings,
+        security: 'tls',
+        tlsSettings: tlsSettings('juicity.example.test', ['h3'], ''),
+      },
+    ],
+    [
+      'snell',
+      'snell',
+      { version: 5, obfs: 'http', obfsHost: 'bing.com', udp: false, clients: [client] },
+      { network: 'tcp', tcpSettings, security: 'none' },
+    ],
+  ];
+
+  it.each(stored)('%s', (_name, protocol, settings, streamSettings) => {
+    const values = rawInboundToFormValues({
+      port: 8443,
+      protocol,
+      settings: JSON.stringify(settings),
+      streamSettings: JSON.stringify(streamSettings),
+      sniffing: '',
+    });
+    const parsed = InboundFormSchema.safeParse(values);
+    expect(parsed.error?.issues).toBeUndefined();
+
+    const payload = formValuesToWirePayload(parsed.data!);
+    expect(payload.protocol).toBe(protocol);
+    expect(JSON.parse(payload.settings)).toEqual(settings);
+    expect(JSON.parse(payload.streamSettings)).toEqual(streamSettings);
+    expect(payload.sniffing).toBe('');
+  });
+
+  it.each([
+    ['anytls', { network: 'tcp', tcpSettings, security: 'none' }],
+    ['naive', { network: 'tcp', tcpSettings, security: 'reality', realitySettings }],
+    ['juicity', { network: 'tcp', tcpSettings, security: 'none' }],
+    ['snell', { network: 'tcp', tcpSettings, security: 'reality', realitySettings }],
+    ['snell', undefined],
+  ])('%s refuses the security in %j', (protocol, streamSettings) => {
+    const values = rawInboundToFormValues({
+      port: 8443,
+      protocol,
+      settings: { clients: [] },
+      streamSettings,
+    });
+    const parsed = InboundFormSchema.safeParse(values);
+    const issues = parsed.error?.issues.map((issue) => [issue.path.join('.'), issue.message]);
+    if (protocol === 'snell' && streamSettings === undefined) {
+      expect(issues).toBeUndefined();
+    } else {
+      expect(issues).toEqual([
+        ['streamSettings.security', 'pages.inbounds.form.relaySecurityUnsupported'],
+      ]);
+    }
+  });
+});

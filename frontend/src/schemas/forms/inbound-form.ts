@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { nativeRelaySecurities } from '@/lib/xray/protocol-capabilities';
 import { InboundPortSchema, SniffingSchema } from '@/schemas/primitives';
 import { InboundSettingsSchema } from '@/schemas/protocols/inbound';
 import {
@@ -113,6 +114,35 @@ export const InboundFormSchema = InboundFormBaseSchema.and(InboundDbFieldsSchema
   .and(InboundSettingsSchema)
   .superRefine((form, ctx) => {
     const stream = form.streamSettings;
+    // The backend refuses the same save (validateRelayProtocolSettings); absent means none.
+    const relaySecurities = nativeRelaySecurities(form.protocol);
+    if (relaySecurities && !relaySecurities.includes(stream?.security ?? 'none')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['streamSettings', 'security'],
+        message: 'pages.inbounds.form.relaySecurityUnsupported',
+      });
+    }
+    // relaysrv.CheckTLS / CheckReality refuse these on an enabled relay; Xray itself accepts both.
+    if (relaySecurities && form.enable && stream?.security === 'tls') {
+      const certificates = stream.tlsSettings?.certificates ?? [];
+      if (!certificates.some((cert) => cert.usage === 'encipherment')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['streamSettings', 'tlsSettings', 'certificates'],
+          message: 'pages.inbounds.form.relayTlsCertificateRequired',
+        });
+      }
+    }
+    if (relaySecurities && form.enable && stream?.security === 'reality') {
+      if (stream.realitySettings?.masterKeyLog) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['streamSettings', 'realitySettings', 'masterKeyLog'],
+          message: 'pages.inbounds.form.relayMasterKeyLogUnsupported',
+        });
+      }
+    }
     if (stream?.network !== 'xhttp') return;
     const xhttp = stream.xhttpSettings;
     const down = xhttp?.downloadSettings;

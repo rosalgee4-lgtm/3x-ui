@@ -58,6 +58,26 @@ describe('composeInboundTag transport suffix parity', () => {
       'in-443-udp',
     ],
     [
+      'juicity forced udp',
+      base({ protocol: 'juicity', streamSettings: { network: 'tcp' } }),
+      'in-443-udp',
+    ],
+    [
+      'anytls forced tcp',
+      base({ protocol: 'anytls', streamSettings: { network: 'kcp' } }),
+      'in-443-tcp',
+    ],
+    [
+      'naive forced tcp',
+      base({ protocol: 'naive', streamSettings: { network: 'kcp' } }),
+      'in-443-tcp',
+    ],
+    [
+      'snell forced tcp',
+      base({ protocol: 'snell', streamSettings: { network: 'kcp' }, settings: { udp: true } }),
+      'in-443-tcp',
+    ],
+    [
       'shadowsocks tcp,udp',
       base({ protocol: 'shadowsocks', settings: { network: 'tcp,udp' } }),
       'in-443-tcpudp',

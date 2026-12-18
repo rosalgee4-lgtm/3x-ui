@@ -712,6 +712,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "Seed per-klien — panel menurunkan jalur spx unik untuk tiap klien darinya; regenerasi untuk merotasi jalur semua klien",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY mengharuskan jaringan Shadowsocks hanya TCP. UDP native tidak dilindungi REALITY.",
+        "relaySecurityUnsupported": "Protokol ini tidak mendukung keamanan yang dipilih.",
+        "relayTlsCertificateRequired": "Protokol ini memerlukan sertifikat server dengan penggunaan encipherment; sertifikat issue dan verify tidak dilayani.",
+        "relayMasterKeyLogUnsupported": "Protokol ini tidak dapat menulis log master key REALITY. Kosongkan Log master key untuk menyimpan.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY hanya didistribusikan melalui langganan JSON Xray. Ekspor ss://, QR, Clash/Mihomo, dan URI lain menghilangkan inbound ini alih-alih menurunkannya.",
         "getNewCert": "Dapatkan sertifikat baru",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban tidak tersedia di Windows, sehingga batas IP tidak dapat diterapkan.",
       "limitIpDisabled": "Fitur batas IP dinonaktifkan di server ini.",
       "password": "Kata sandi",
-      "passwordDesc": "Digunakan oleh klien Trojan, Shadowsocks, TUIC, dan MASQUE; diabaikan untuk VLESS, VMess, Hysteria, dan WireGuard.",
+      "passwordDesc": "Digunakan oleh klien Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell, dan MASQUE; diabaikan untuk VLESS, VMess, Hysteria, dan WireGuard.",
       "subId": "ID Langganan",
       "subIdDesc": "Juga berfungsi sebagai kode undangan bot Telegram untuk klien ini: siapa pun yang mengirimkannya ke bot akan ditautkan ke klien ini. Buat panjang dan acak — ID yang pendek atau mudah ditebak bisa diklaim orang lain.",
       "online": "Online",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "Nama server TLS dalam profil klien.",
         "sniRequired": "Masukkan domain untuk mengisi jalur sertifikat otomatis."
+      },
+      "anytls": {
+        "paddingScheme": "Skema Padding",
+        "paddingSchemeHint": "Satu aturan per baris, misalnya stop=8 atau 0=30-30. Kosongkan untuk memakai bawaan protokol.",
+        "paddingSchemeInvalid": "Skema padding tidak valid. Tulis satu aturan kunci=nilai per baris, sertakan satu baris stop=<jumlah>, dan isi baris lain dengan rentang min-maks atau c yang dipisahkan koma."
+      },
+      "juicity": {
+        "congestionControl": "Kontrol Kemacetan",
+        "congestionControlHint": "Algoritma yang dipakai server dan ditulis ke tautan berbagi untuk klien."
+      },
+      "snell": {
+        "version": "Versi",
+        "versionHint": "v5 dilayani melalui protokol TCP yang kompatibel dengan v4; server ini tidak menjalankan mode proxy QUIC Snell v5.",
+        "obfs": "Obfuskasi",
+        "obfsHint": "Menyamarkan lalu lintas sebagai HTTP atau TLS. Klien harus memakai mode yang sama.",
+        "obfsHost": "Host Obfuskasi",
+        "obfsHostHint": "Nama host yang ditulis ke tautan berbagi untuk jabat tangan obfuskasi. Kosongkan agar klien memakai bawaannya.",
+        "udp": "Relai UDP",
+        "udpHint": "Izinkan klien merelai UDP melalui inbound ini."
       },
       "tun": {
         "userLevel": "Level Pengguna"

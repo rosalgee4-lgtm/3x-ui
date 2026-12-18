@@ -33,6 +33,15 @@ In contrast, **AmneziaWG** (`internal/amneziawgnet/`) and **TUIC v5** (`internal
 **in-process native Go servers** without external child processes, bridging client traffic into
 Xray-core via loopback SOCKS5 relays.
 
+**AnyTLS, NaiveProxy, Juicity and Snell** (`internal/anytls/`, `internal/naive/`,
+`internal/juicity/`, `internal/snell/`) ride TUIC's pipeline: each registers a
+`tuic.Driver`, so the TUIC manager supervises its listener and the same relay inbound, relay
+gate, traffic job and journal serve it. `model.Protocol.IsNativeRelay()` is the one list of
+that family; `internal/relaysrv/` is the base the four servers share (users, revocation,
+counters, TLS/REALITY read from the inbound's `streamSettings`). Their clients carry a UUID
+and a password like TUIC's; AnyTLS and Snell identify a client by the password alone, so the
+panel refuses two clients of one inbound sharing it. They are local-only (not node-eligible).
+
 Servers and processes, all launched from `main.go`:
 
 | Server / process | Package                           | Purpose                                                            | Default port      |

@@ -35,6 +35,7 @@ import {
   canEnableStream,
   canEnableTls,
   isSS2022,
+  nativeRelaySecurities,
 } from '@/lib/xray/protocol-capabilities';
 import {
   InboundDbFieldsSchema,
@@ -49,6 +50,7 @@ import { HysteriaStreamSettingsSchema } from '@/schemas/protocols/stream/hysteri
 import {
   createHysteriaTlsSettingsWithDefaultCert,
   createMasqueTlsSettingsWithDefaultCert,
+  createNativeRelayStreamSettings,
 } from '@/lib/xray/inbound-tls-defaults';
 import { MASQUE_DEFAULT_PATH } from '@/schemas/protocols/stream/masque';
 import { NODE_ELIGIBLE_PROTOCOLS } from '@/lib/xray/node-protocols';
@@ -71,13 +73,16 @@ import InboundTagPreview from './InboundTagPreview';
 import { formatInboundIssue, formatInboundValidation } from './formatValidationError';
 import {
   AmneziawgFields,
+  AnytlsFields,
   HttpFields,
   HysteriaFields,
+  JuicityFields,
   MasqueSettingsFields,
   MasqueStreamFields,
   MixedFields,
   MtprotoFields,
   ShadowsocksFields,
+  SnellFields,
   TuicFields,
   TunFields,
   TunnelFields,
@@ -303,6 +308,12 @@ export default function InboundFormModal({
   const security = (useWatch({ control, name: 'streamSettings.security' }) ?? 'none') as string;
   const streamEnabled = canEnableStream({ protocol });
   const sniffingSupported = canEnableSniffing({ protocol });
+  // A native relay inbound keeps an Xray-shaped streamSettings but reads only its security.
+  const relaySecurities = nativeRelaySecurities(protocol);
+  const hasStreamSettings = streamEnabled || !!relaySecurities;
+  const securityTabVisible = relaySecurities
+    ? relaySecurities.some((option) => option !== 'none')
+    : streamEnabled && protocol !== Protocols.WIREGUARD && protocol !== Protocols.TUNNEL;
   /*
    * Wireguard (always a UDP listener) and Tunnel (dokodemo-door) expose no
    * user-selectable transport — their stream tab is just sockopt, which is all
@@ -329,6 +340,7 @@ export default function InboundFormModal({
   const wExpiry = (useWatch({ control, name: 'expiryTime' }) as number | undefined) ?? 0;
   const trafficReset = useWatch({ control, name: 'trafficReset' }) ?? 'never';
   const autoTagRef = useRef(true);
+  const previousProtocolRef = useRef<string>(Protocols.VLESS);
   const lastWrittenTagRef = useRef('');
   const realityWatchDraft = useRef<RealityWatchEntry | null>(null);
   const currentTagInput = (): InboundTagInput => ({
@@ -485,6 +497,7 @@ export default function InboundFormModal({
         ? withoutClients(rawInboundToFormValues(dbInbound))
         : buildAddModeValues();
     methods.reset(initial);
+    previousProtocolRef.current = initial.protocol;
     setFormSession((n) => n + 1);
     realityWatchDraft.current = null;
     savedInboundId.current = null;
@@ -565,6 +578,8 @@ export default function InboundFormModal({
     const sub = methods.watch((_value, { name, type }) => {
       if (name !== 'protocol' || type !== 'change') return;
       const next = getV('protocol') as string;
+      const previous = previousProtocolRef.current;
+      previousProtocolRef.current = next;
       const settings = createDefaultInboundSettings(next) ?? undefined;
       setV('settings', settings);
       if (!NODE_ELIGIBLE_PROTOCOLS[next]) {
@@ -598,9 +613,16 @@ export default function InboundFormModal({
         });
       } else if (next === Protocols.WIREGUARD || next === Protocols.TUNNEL) {
         setV('streamSettings', { security: 'none' });
+      } else if (nativeRelaySecurities(next)) {
+        setV('streamSettings', createNativeRelayStreamSettings(next));
       } else {
         const current = getV('streamSettings') as { network?: string } | undefined;
-        if (current?.network === 'hysteria' || current?.network === 'masque' || !current?.network) {
+        if (
+          current?.network === 'hysteria' ||
+          current?.network === 'masque' ||
+          !current?.network ||
+          nativeRelaySecurities(previous)
+        ) {
           setV('streamSettings', { network: 'tcp', security: 'none', tcpSettings: {} });
         }
       }
@@ -609,6 +631,12 @@ export default function InboundFormModal({
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [mode, methods]);
 
+  // A protocol may lack the tab a path maps to (Snell has no security tab); Advanced edits everything.
+  const showValidationTab = (path: PropertyKey[]) => {
+    const key = tabForValidationPath(path);
+    setActiveTab(tabItems.some((item) => item.key === key) ? key : 'advanced');
+  };
+
   const saveValues = async () => {
     // settings.fallbacks has no bound field; shouldUnregister=false keeps it from
     // the reset object. An edit sends no clients: the server keeps the stored ones.
@@ -616,7 +644,7 @@ export default function InboundFormModal({
     const parsed = InboundFormSchema.safeParse(values);
     if (!parsed.success) {
       const issues = parsed.error.issues;
-      setActiveTab(tabForValidationPath(issues[0].path));
+      showValidationTab(issues[0].path);
       messageApi.error(formatInboundValidation(issues, values, t));
       console.error(
         '[InboundFormModal] schema validation failed:',
@@ -698,7 +726,7 @@ export default function InboundFormModal({
   const submit = methods.handleSubmit(saveValues, (errors) => {
     const issue = firstRhfValidationIssue(errors);
     if (!issue) return;
-    setActiveTab(tabForValidationPath(issue.path));
+    showValidationTab(issue.path);
     messageApi.error(formatInboundIssue(issue, methods.getValues(), t));
   });
 
@@ -930,6 +958,12 @@ export default function InboundFormModal({
 
       {protocol === Protocols.TUIC && <TuicFields />}
 
+      {protocol === Protocols.ANYTLS && <AnytlsFields />}
+
+      {protocol === Protocols.JUICITY && <JuicityFields />}
+
+      {protocol === Protocols.SNELL && <SnellFields />}
+
       {protocol === Protocols.MASQUE && <MasqueSettingsFields />}
 
       {protocol === Protocols.TUN && <TunFields />}
@@ -1119,7 +1153,9 @@ export default function InboundFormModal({
     settings: { network: typeof wSsNetwork === 'string' ? wSsNetwork : undefined },
     streamSettings: { network, security },
   });
-  const tlsOnly = protocol === Protocols.HYSTERIA || protocol === Protocols.MASQUE;
+  const noneSecurityOffered = relaySecurities
+    ? relaySecurities.includes('none')
+    : protocol !== Protocols.HYSTERIA && protocol !== Protocols.MASQUE;
 
   const securityTab = (
     <>
@@ -1133,7 +1169,7 @@ export default function InboundFormModal({
           disabled={!tlsOk}
           onChange={(e) => onSecurityChange(e.target.value)}
         >
-          {!tlsOnly && <Radio.Button value="none">{t('none')}</Radio.Button>}
+          {noneSecurityOffered && <Radio.Button value="none">{t('none')}</Radio.Button>}
           <Radio.Button value="tls">TLS</Radio.Button>
           {realityOk && <Radio.Button value="reality">Reality</Radio.Button>}
         </Radio.Group>
@@ -1173,6 +1209,7 @@ export default function InboundFormModal({
           clearMldsa65={clearMldsa65}
           inboundId={mode === 'edit' && dbInbound ? dbInbound.id : null}
           onNode={typeof dbInbound?.nodeId === 'number'}
+          masterKeyLogSupported={!relaySecurities}
           messageApi={messageApi}
           onWatchDraftChange={(entry) => {
             realityWatchDraft.current = entry;
@@ -1206,7 +1243,7 @@ export default function InboundFormModal({
                 <>
                   <div className="advanced-editor-meta">{t('pages.inbounds.advanced.allHelp')}</div>
                   <AdvancedAllEditor
-                    streamEnabled={streamEnabled}
+                    streamEnabled={hasStreamSettings}
                     sniffingEnabled={sniffingSupported}
                   />
                 </>
@@ -1230,7 +1267,7 @@ export default function InboundFormModal({
                 </>
               ),
             },
-            ...(streamEnabled
+            ...(hasStreamSettings
               ? [
                   {
                     key: 'stream',
@@ -1282,6 +1319,80 @@ export default function InboundFormModal({
 
   const sniffingTab = <SniffingTab />;
 
+  const tabItems = [
+    {
+      key: 'basic',
+      label: t('pages.xray.basicTemplate'),
+      children: basicTab,
+      forceRender: true,
+    },
+    ...((
+      [
+        Protocols.VLESS,
+        Protocols.SHADOWSOCKS,
+        Protocols.HTTP,
+        Protocols.MIXED,
+        Protocols.TUNNEL,
+        Protocols.TUN,
+        Protocols.WIREGUARD,
+        Protocols.MTPROTO,
+        Protocols.AMNEZIAWG,
+        Protocols.TUIC,
+        Protocols.ANYTLS,
+        Protocols.JUICITY,
+        Protocols.SNELL,
+        Protocols.MASQUE,
+      ] as string[]
+    ).includes(protocol) ||
+    isFallbackHost ||
+    fallbacks.length > 0
+      ? [
+          {
+            key: 'protocol',
+            label: t('pages.inbounds.protocol'),
+            children: protocolTab,
+            forceRender: true,
+          },
+        ]
+      : []),
+    ...(streamEnabled
+      ? [
+          {
+            key: 'stream',
+            label: t('pages.inbounds.streamTab'),
+            children: streamTab,
+            forceRender: true,
+          },
+        ]
+      : []),
+    ...(securityTabVisible
+      ? [
+          {
+            key: 'security',
+            label: t('pages.inbounds.securityTab'),
+            children: securityTab,
+            forceRender: true,
+          },
+        ]
+      : []),
+    ...(sniffingSupported
+      ? [
+          {
+            key: 'sniffing',
+            label: t('pages.inbounds.sniffingTab'),
+            children: sniffingTab,
+            forceRender: true,
+          },
+        ]
+      : []),
+    {
+      key: 'advanced',
+      label: t('pages.xray.advancedTemplate'),
+      children: advancedTab,
+      forceRender: true,
+    },
+  ];
+
   return (
     <ConfigProvider virtual={false} getPopupContainer={inboundPopupContainer}>
       {messageContextHolder}
@@ -1310,80 +1421,7 @@ export default function InboundFormModal({
             wrapperCol={{ sm: { span: 14 } }}
             labelWrap
           >
-            <Tabs
-              activeKey={activeTab}
-              onChange={setActiveTab}
-              items={[
-                {
-                  key: 'basic',
-                  label: t('pages.xray.basicTemplate'),
-                  children: basicTab,
-                  forceRender: true,
-                },
-                ...((
-                  [
-                    Protocols.VLESS,
-                    Protocols.SHADOWSOCKS,
-                    Protocols.HTTP,
-                    Protocols.MIXED,
-                    Protocols.TUNNEL,
-                    Protocols.TUN,
-                    Protocols.WIREGUARD,
-                    Protocols.MTPROTO,
-                    Protocols.AMNEZIAWG,
-                    Protocols.TUIC,
-                    Protocols.MASQUE,
-                  ] as string[]
-                ).includes(protocol) ||
-                isFallbackHost ||
-                fallbacks.length > 0
-                  ? [
-                      {
-                        key: 'protocol',
-                        label: t('pages.inbounds.protocol'),
-                        children: protocolTab,
-                        forceRender: true,
-                      },
-                    ]
-                  : []),
-                ...(streamEnabled
-                  ? [
-                      {
-                        key: 'stream',
-                        label: t('pages.inbounds.streamTab'),
-                        children: streamTab,
-                        forceRender: true,
-                      },
-                      ...(protocol !== Protocols.WIREGUARD && protocol !== Protocols.TUNNEL
-                        ? [
-                            {
-                              key: 'security',
-                              label: t('pages.inbounds.securityTab'),
-                              children: securityTab,
-                              forceRender: true,
-                            },
-                          ]
-                        : []),
-                    ]
-                  : []),
-                ...(sniffingSupported
-                  ? [
-                      {
-                        key: 'sniffing',
-                        label: t('pages.inbounds.sniffingTab'),
-                        children: sniffingTab,
-                        forceRender: true,
-                      },
-                    ]
-                  : []),
-                {
-                  key: 'advanced',
-                  label: t('pages.xray.advancedTemplate'),
-                  children: advancedTab,
-                  forceRender: true,
-                },
-              ]}
-            />
+            <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
           </Form>
         </FormProvider>
       </Modal>

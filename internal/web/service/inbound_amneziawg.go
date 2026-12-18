@@ -445,7 +445,7 @@ func (s *InboundService) checkForwardedPortsConflict(ctx portConflictContext, fo
 				continue
 			}
 			socksPort = amneziawgnet.SOCKSPortForInbound(ib.Id)
-		case model.TUIC:
+		case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 			socksPort = tuic.SOCKSPortForInbound(ib.Id)
 		default:
 			continue

@@ -68,6 +68,46 @@ func (ur *UserRegistry) hasClient(email string) bool {
 	return false
 }
 
+// HasClient reports whether a live registration carries the email.
+func (ur *UserRegistry) HasClient(email string) bool { return ur.hasClient(email) }
+
+// Snapshot returns the current registrations for a driver to index its own way.
+func (ur *UserRegistry) Snapshot() []*User {
+	ur.mu.RLock()
+	defer ur.mu.RUnlock()
+	users := make([]*User, 0, len(ur.users))
+	for _, user := range ur.users {
+		users = append(users, user)
+	}
+	return users
+}
+
+// BeginSession counts one live connection against limit; zero or less means no cap.
+func (u *User) BeginSession(limit int64) bool {
+	for {
+		current := u.sessions.Load()
+		if limit > 0 && current >= limit {
+			return false
+		}
+		if u.sessions.CompareAndSwap(current, current+1) {
+			return true
+		}
+	}
+}
+
+func (u *User) EndSession() { u.sessions.Add(-1) }
+
+// BeginUDPRelay counts one open UDP relay against the client's cap over all its connections.
+func (u *User) BeginUDPRelay() bool {
+	if u.udpRelays.Add(1) > maxUserUdpRelays {
+		u.udpRelays.Add(-1)
+		return false
+	}
+	return true
+}
+
+func (u *User) EndUDPRelay() { u.udpRelays.Add(-1) }
+
 // SetUsers updates the user list atomically in memory, preserving counters and
 // pointer stability for active sessions. It returns any users removed from the registry.
 func (ur *UserRegistry) SetUsers(clients []TuicClientSettings) (revoked []*User) {
@@ -138,6 +178,8 @@ func (ur *UserRegistry) CollectTrafficDeltas() []ClientTrafficDelta {
 
 	var deltas []ClientTrafficDelta
 	collect := func(u *User, retired bool) {
+		// Read before the swap: a session ending in between would add bytes nobody collects.
+		drained := u.sessions.Load() == 0
 		up := u.Traffic.BytesUp.Swap(0)
 		down := u.Traffic.BytesDown.Swap(0)
 		if up > 0 || down > 0 {
@@ -149,7 +191,7 @@ func (ur *UserRegistry) CollectTrafficDeltas() []ClientTrafficDelta {
 				Down:      down,
 			})
 		}
-		if retired && u.sessions.Load() == 0 {
+		if retired && drained {
 			delete(ur.retired, u)
 		}
 	}

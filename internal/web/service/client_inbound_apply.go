@@ -444,6 +444,9 @@ func (s *ClientService) delInboundClients(inboundSvc *InboundService, inboundId 
 		return needRestart, nil
 	}
 
+	if applyLocalSidecar(inboundSvc, oldInbound.Id, oldInbound.Protocol) {
+		return needRestart, nil
+	}
 	removeEmails := make([]string, 0, len(targets))
 	for _, t := range targets {
 		if t.email != "" && t.needApiDel && t.notDepleted {
@@ -806,7 +809,7 @@ func (s *ClientService) addInboundClient(inboundSvc *InboundService, data *model
 			inboundSvc.applyLocalMtproto(oldInbound.Id)
 		} else if oldInbound.Protocol == model.AmneziaWG {
 			inboundSvc.applyLocalAmneziaWG(oldInbound.Id)
-		} else if oldInbound.Protocol == model.TUIC {
+		} else if oldInbound.Protocol.IsNativeRelay() {
 			inboundSvc.applyLocalTuic(oldInbound.Id)
 		} else {
 			cipher := ""
@@ -961,6 +964,12 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 	}
 	if oldInbound.Protocol == model.MTProto && clients[0].AdTag != "" && !model.ValidMtprotoAdTag(clients[0].AdTag) {
 		return false, common.NewError("mtproto client ad tag must be 32 hex characters")
+	}
+	// A relay listener silently drops a client without both credentials, while the panel still lists it.
+	if oldInbound.Protocol.IsNativeRelay() {
+		if err := validateClientRequiredCredentials(oldInbound.Protocol, clients[0]); err != nil {
+			return false, err
+		}
 	}
 
 	if clients[0].Email != oldEmail {
@@ -1317,7 +1326,7 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 				inboundSvc.applyLocalMtproto(oldInbound.Id)
 			} else if oldInbound.Protocol == model.AmneziaWG {
 				inboundSvc.applyLocalAmneziaWG(oldInbound.Id)
-			} else if oldInbound.Protocol == model.TUIC {
+			} else if oldInbound.Protocol.IsNativeRelay() {
 				inboundSvc.applyLocalTuic(oldInbound.Id)
 			} else {
 				// Skip no-op RemoveUser + AddUser when no Xray-visible field changed and
@@ -1563,7 +1572,7 @@ func (s *ClientService) delInboundClientByEmail(ctx context.Context, inboundSvc 
 				// Same reasoning as MTProto above: the interface config is
 				// regenerated from the full peer set, so any delete re-applies it.
 				inboundSvc.applyLocalAmneziaWG(oldInbound.Id)
-			} else if oldInbound.Protocol == model.TUIC {
+			} else if oldInbound.Protocol.IsNativeRelay() {
 				inboundSvc.applyLocalTuic(oldInbound.Id)
 			} else if needApiDel {
 				// Local inbound: a disabled client isn't in the running Xray, so only

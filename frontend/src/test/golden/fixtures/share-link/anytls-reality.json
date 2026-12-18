@@ -1,0 +1,49 @@
+{
+  "inbound": {
+    "protocol": "anytls",
+    "port": 443,
+    "remark": "golden",
+    "settings": {
+      "clients": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "password": "reality-pass",
+          "email": "alice@example.test",
+          "subId": "alice-sub"
+        }
+      ]
+    },
+    "streamSettings": {
+      "network": "tcp",
+      "security": "reality",
+      "realitySettings": {
+        "target": "yahoo.com:443",
+        "serverNames": ["yahoo.com"],
+        "shortIds": ["a3f1"],
+        "settings": {
+          "publicKey": "Tx5yj1bRcOPHkdvT2pIAQ2zh0gQ8m4OPdnzqXJxxV3o",
+          "fingerprint": "chrome",
+          "spiderX": "/"
+        }
+      }
+    }
+  },
+  "email": "alice@example.test",
+  "address": "example.test",
+  "links": [
+    {
+      "scheme": "anytls",
+      "userinfo": "reality-pass",
+      "host": "example.test",
+      "port": 443,
+      "params": {
+        "fp": "chrome",
+        "pbk": "Tx5yj1bRcOPHkdvT2pIAQ2zh0gQ8m4OPdnzqXJxxV3o",
+        "security": "reality",
+        "sid": "a3f1",
+        "sni": "yahoo.com",
+        "support-x25519mlkem768": "true"
+      }
+    }
+  ]
+}

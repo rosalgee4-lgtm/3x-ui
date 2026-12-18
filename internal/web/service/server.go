@@ -40,6 +40,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/tuic"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
@@ -2044,6 +2045,8 @@ func (s *ServerService) ImportDBContext(ctx context.Context, file multipart.File
 		return err
 	}
 	xrayStopped = true
+	// Relay listeners read the database being replaced; its next reconcile restarts them from the new one.
+	tuic.GetManager().StopForDatabaseReplace()
 	if errStop := s.stopXrayService(XrayOriginDatabaseRestore); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB import: %v", errStop)
 	}
@@ -2493,6 +2496,8 @@ func (s *ServerService) restorePostgresDump(ctx context.Context, file multipart.
 		return fmt.Errorf("persist PostgreSQL restore marker: %w", err)
 	}
 	xrayStopped = true
+	// Relay listeners read the database being replaced; its next reconcile restarts them from the new one.
+	tuic.GetManager().StopForDatabaseReplace()
 	if errStop := s.stopXrayService(XrayOriginDatabaseRestore); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}
@@ -2612,6 +2617,8 @@ func (s *ServerService) migrateSQLiteIntoPostgres(file multipart.File, isSQLDump
 		return fmt.Errorf("persist PostgreSQL restore marker: %w", err)
 	}
 	xrayStopped = true
+	// Relay listeners read the database being replaced; its next reconcile restarts them from the new one.
+	tuic.GetManager().StopForDatabaseReplace()
 	if errStop := s.stopXrayService(XrayOriginDatabaseRestore); errStop != nil {
 		logger.Warningf("Failed to stop Xray before DB restore: %v", errStop)
 	}

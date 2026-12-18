@@ -187,6 +187,18 @@ export class DBInbound {
     return this.protocol === Protocols.TUIC;
   }
 
+  get isJuicity() {
+    return this.protocol === Protocols.JUICITY;
+  }
+
+  get isNativeRelayTcp() {
+    return (
+      this.protocol === Protocols.ANYTLS ||
+      this.protocol === Protocols.NAIVE ||
+      this.protocol === Protocols.SNELL
+    );
+  }
+
   get isTunnel() {
     return this.protocol === Protocols.TUNNEL;
   }

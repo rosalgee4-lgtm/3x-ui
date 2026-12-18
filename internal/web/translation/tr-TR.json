@@ -712,6 +712,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "İstemci başına tohum — panel bundan her istemci için benzersiz bir spx yolu türetir; herkesin yolunu döndürmek için yeniden üretin",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY, Shadowsocks ağının yalnızca TCP olmasını gerektirir. Yerel UDP REALITY tarafından korunmaz.",
+        "relaySecurityUnsupported": "Bu protokol seçilen güvenliği desteklemiyor.",
+        "relayTlsCertificateRequired": "Bu protokol, kullanımı encipherment olan bir sunucu sertifikası gerektirir; issue ve verify sertifikaları sunulmaz.",
+        "relayMasterKeyLogUnsupported": "Bu protokol REALITY ana anahtar günlüğü yazamaz. Kaydetmek için Ana Anahtar Günlüğü alanını temizleyin.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY yalnızca Xray JSON aboneliğiyle dağıtılır. ss://, QR, Clash/Mihomo ve diğer URI dışa aktarımları bu inbound'u düşürmeden atlar.",
         "getNewCert": "Yeni Sertifika Al",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban Windows'ta kullanılamadığından IP sınırı uygulanamaz.",
       "limitIpDisabled": "IP sınırı özelliği bu sunucuda devre dışı.",
       "password": "Şifre",
-      "passwordDesc": "Trojan, Shadowsocks, TUIC ve MASQUE istemcileri tarafından kullanılır; VLESS, VMess, Hysteria ve WireGuard için yok sayılır.",
+      "passwordDesc": "Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell ve MASQUE istemcileri tarafından kullanılır; VLESS, VMess, Hysteria ve WireGuard için yok sayılır.",
       "subId": "Abonelik ID'si",
       "subIdDesc": "Bu istemcinin Telegram botu davet kodu olarak da kullanılır: bunu bota gönderen kişi bu istemciye bağlanır. Uzun ve rastgele tutun — kısa veya tahmin edilebilir bir kimlik başkası tarafından sahiplenilebilir.",
       "online": "Çevrimiçi",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "İstemci profilindeki TLS sunucu adı.",
         "sniRequired": "Sertifika yollarını otomatik doldurmak için alan adı girin."
+      },
+      "anytls": {
+        "paddingScheme": "Dolgu Şeması",
+        "paddingSchemeHint": "Her satıra bir kural yazın; örneğin stop=8 veya 0=30-30. Protokol varsayılanını kullanmak için boş bırakın.",
+        "paddingSchemeInvalid": "Geçersiz dolgu şeması. Her satıra bir anahtar=değer kuralı yazın, bir stop=<sayı> satırı ekleyin ve diğer satırlarda virgülle ayrılmış min-maks aralıkları veya c kullanın."
+      },
+      "juicity": {
+        "congestionControl": "Tıkanıklık Kontrolü",
+        "congestionControlHint": "Sunucunun kullandığı ve istemciler için paylaşım bağlantısına yazılan algoritma."
+      },
+      "snell": {
+        "version": "Sürüm",
+        "versionHint": "v5, v4 uyumlu TCP protokolü üzerinden sunulur; bu sunucu Snell v5 QUIC proxy modunu çalıştırmaz.",
+        "obfs": "Gizleme",
+        "obfsHint": "Trafiği HTTP veya TLS gibi gösterir. İstemciler aynı modu kullanmalıdır.",
+        "obfsHost": "Gizleme Ana Bilgisayarı",
+        "obfsHostHint": "Gizleme el sıkışması için paylaşım bağlantısına yazılan ana bilgisayar adı. İstemcilerin kendi varsayılanını kullanması için boş bırakın.",
+        "udp": "UDP İletimi",
+        "udpHint": "İstemcilerin bu gelen bağlantı üzerinden UDP iletmesine izin verir."
       },
       "tun": {
         "userLevel": "Kullanıcı Seviyesi"

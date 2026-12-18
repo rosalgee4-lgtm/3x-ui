@@ -19,6 +19,29 @@ const STREAM_PROTOCOLS = [
   'tunnel',
   'masque',
 ];
+// Mirrors relayTransportSecurity in internal/web/service/relay_protocol_settings.go;
+// the first security of each panel-served relay protocol is its default.
+const NATIVE_RELAY_SECURITIES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['anytls', ['tls', 'reality']],
+  ['naive', ['tls']],
+  ['juicity', ['tls']],
+  ['snell', ['none']],
+]);
+// Mirrors moveSupportsProtocol in internal/web/service/inbound_move_participant.go;
+// panel-served inbounds (MTProto, TUIC, AmneziaWG, the native relays) cannot be drained.
+const MOVABLE_PROTOCOLS: ReadonlySet<string> = new Set([
+  'vless',
+  'vmess',
+  'trojan',
+  'shadowsocks',
+  'http',
+  'mixed',
+  'tunnel',
+  'wireguard',
+  'hysteria',
+  'masque',
+  'tun',
+]);
 const VISION_FLOW = 'xtls-rprx-vision';
 const SS_2022_PREFIX = '2022';
 
@@ -36,8 +59,18 @@ export interface CapabilityShadowsocksSlice extends CapabilityProtocolSlice {
   settings?: { encryption?: string; method?: string };
 }
 
+export function nativeRelaySecurities(protocol: string): readonly string[] | undefined {
+  return NATIVE_RELAY_SECURITIES.get(protocol);
+}
+
+export function canMoveInbound(protocol: string): boolean {
+  return MOVABLE_PROTOCOLS.has(protocol);
+}
+
 export function canEnableTls(values: CapabilityProtocolSlice): boolean {
   if (values.protocol === 'hysteria' || values.protocol === 'masque') return true;
+  const relaySecurities = nativeRelaySecurities(values.protocol);
+  if (relaySecurities) return relaySecurities.includes('tls');
   if (!TLS_ELIGIBLE_PROTOCOLS.includes(values.protocol)) return false;
   return TLS_NETWORKS.includes(values.streamSettings?.network ?? '');
 }
@@ -68,11 +101,15 @@ export function supportsTcpTlsCertProbe(
   if (!protocol || !network) return false;
   if (network === 'xhttp' || network === 'xdrive') return false;
   if (protocol === 'masque' && network !== 'masque') return false;
+  // Juicity keeps the Xray-shaped `network: tcp` but listens on QUIC.
+  if (protocol === 'juicity') return false;
   if (dialsOverQuic(protocol, alpn) || dialsOverQuic(network, alpn)) return false;
   return canEnableTls({ protocol, streamSettings: { network } });
 }
 
 export function canEnableReality(values: CapabilityProtocolSlice): boolean {
+  const relaySecurities = nativeRelaySecurities(values.protocol);
+  if (relaySecurities) return relaySecurities.includes('reality');
   const network = values.streamSettings?.network ?? '';
   // Shadowsocks native UDP is a separate transport that REALITY does not wrap.
   if (values.protocol === 'shadowsocks') {
@@ -113,12 +150,14 @@ export function canEnableStream(values: { protocol: string }): boolean {
   return STREAM_PROTOCOLS.includes(values.protocol);
 }
 
-// mtproto and amneziawg are served by an external process/interface, not
-// Xray, so the Xray sniffing block does not apply to either. Every other
-// inbound supports sniffing.
+// mtproto, amneziawg, tuic and the native relay protocols are served outside Xray,
+// so the Xray sniffing block does not apply to them. Every other inbound supports sniffing.
 export function canEnableSniffing(values: { protocol: string }): boolean {
   return (
-    values.protocol !== 'mtproto' && values.protocol !== 'amneziawg' && values.protocol !== 'tuic'
+    values.protocol !== 'mtproto' &&
+    values.protocol !== 'amneziawg' &&
+    values.protocol !== 'tuic' &&
+    !nativeRelaySecurities(values.protocol)
   );
 }
 

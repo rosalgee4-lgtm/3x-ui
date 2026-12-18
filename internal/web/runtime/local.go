@@ -244,7 +244,7 @@ func (l *Local) AddInbound(_ context.Context, ib *model.Inbound) error {
 		}
 		return err
 	}
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		inst, ok := tuic.InstanceFromInbound(ib)
 		if !ok {
 			return nil
@@ -330,7 +330,7 @@ func (l *Local) DelInbound(_ context.Context, ib *model.Inbound) error {
 		}
 		return nil
 	}
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		tuic.GetManager().Remove(ib.Id)
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
@@ -373,7 +373,7 @@ func (l *Local) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound) 
 	if oldIb.Protocol == model.AmneziaWG || newIb.Protocol == model.AmneziaWG {
 		return l.updateAmneziaWGInbound(ctx, oldIb, newIb)
 	}
-	if oldIb.Protocol == model.TUIC || newIb.Protocol == model.TUIC {
+	if oldIb.Protocol.IsNativeRelay() || newIb.Protocol.IsNativeRelay() {
 		return l.updateTuicInbound(ctx, oldIb, newIb)
 	}
 	if !newIb.Enable {
@@ -487,14 +487,14 @@ func (l *Local) updateTuicInbound(ctx context.Context, oldIb, newIb *model.Inbou
 	if l.deps.RequestReconcile != nil {
 		l.deps.RequestReconcile()
 	}
-	if oldIb.Protocol == model.TUIC && newIb.Protocol != model.TUIC {
+	if oldIb.Protocol.IsNativeRelay() && !newIb.Protocol.IsNativeRelay() {
 		tuic.GetManager().Remove(oldIb.Id)
 		if !newIb.Enable {
 			return nil
 		}
 		return l.AddInbound(ctx, newIb)
 	}
-	if oldIb.Protocol != model.TUIC {
+	if !oldIb.Protocol.IsNativeRelay() {
 		_ = l.DelInbound(ctx, oldIb)
 	}
 	if !newIb.Enable {
@@ -537,7 +537,7 @@ func (l *Local) withUserAPIBatch(n int, fn func(api *xray.XrayAPI, target userMu
 }
 
 func (l *Local) AddUser(_ context.Context, ib *model.Inbound, userMap map[string]any) error {
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -595,7 +595,7 @@ func (l *Local) AddUsers(ctx context.Context, ib *model.Inbound, ops []UserAddOp
 	if len(ops) == 0 {
 		return errs
 	}
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -628,7 +628,7 @@ func (l *Local) AddUsers(ctx context.Context, ib *model.Inbound, ops []UserAddOp
 }
 
 func (l *Local) RemoveUser(_ context.Context, ib *model.Inbound, email string) error {
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -671,7 +671,7 @@ func (l *Local) RemoveUsers(ctx context.Context, ib *model.Inbound, emails []str
 	if len(emails) == 0 {
 		return errs
 	}
-	if ib.Protocol == model.TUIC {
+	if ib.Protocol.IsNativeRelay() {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}

@@ -712,6 +712,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "بذرة لكل عميل — تشتق اللوحة مسار spx فريدًا لكل عميل منها؛ أعد التوليد لتدوير مسارات الجميع",
         "shadowsocksRealityTcpOnly": "يتطلب Shadowsocks REALITY أن تكون شبكة Shadowsocks TCP فقط. لا يحمي REALITY حركة UDP الأصلية.",
+        "relaySecurityUnsupported": "هذا البروتوكول لا يدعم نوع الأمان المحدد.",
+        "relayTlsCertificateRequired": "يحتاج هذا البروتوكول إلى شهادة خادم بالاستخدام encipherment؛ لا تُستخدم شهادات issue و verify في المصافحة.",
+        "relayMasterKeyLogUnsupported": "لا يمكن لهذا البروتوكول كتابة سجل المفاتيح الرئيسية لـ REALITY. امسح حقل سجل المفتاح الرئيسي للحفظ.",
         "shadowsocksRealityJsonOnly": "يُوزَّع Shadowsocks REALITY عبر اشتراك Xray JSON فقط. تُحذف روابط ss:// ورموز QR وClash/Mihomo وغيرها من تصديرات URI هذا الـ inbound بدلاً من خفض الحماية.",
         "getNewCert": "احصل على شهادة جديدة",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban غير متوفّر على نظام Windows، لذا لا يمكن تطبيق حد عناوين IP.",
       "limitIpDisabled": "ميزة حد عناوين IP معطّلة على هذا الخادم.",
       "password": "كلمة المرور",
-      "passwordDesc": "يستخدمها عملاء Trojan و Shadowsocks و TUIC و MASQUE؛ ويتم تجاهلها لـ VLESS و VMess و Hysteria و WireGuard.",
+      "passwordDesc": "يستخدمها عملاء Trojan و Shadowsocks و TUIC و AnyTLS و NaiveProxy و Juicity و Snell و MASQUE؛ ويتم تجاهلها لـ VLESS و VMess و Hysteria و WireGuard.",
       "subId": "معرّف الاشتراك",
       "subIdDesc": "يُستخدم أيضًا كرمز دعوة لهذا العميل في بوت تيليجرام: من يرسله إلى البوت يُربط بهذا العميل. اجعله طويلًا وعشوائيًا — فالمعرّف القصير أو السهل التخمين قد يستولي عليه شخص آخر.",
       "online": "متصل",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "اسم خادم TLS في ملف إعداد العميل.",
         "sniRequired": "أدخل نطاقًا لملء مسارات الشهادة تلقائيًا."
+      },
+      "anytls": {
+        "paddingScheme": "نمط الحشو",
+        "paddingSchemeHint": "اكتب كل قاعدة في سطر. اتركه فارغًا لاستخدام الإعداد الافتراضي للبروتوكول.",
+        "paddingSchemeInvalid": "نمط الحشو غير صالح. يجب أن يتكون كل سطر من مفتاح وقيمة بينهما علامة يساوي، مع سطر stop يحمل رقمًا، وتكون قيم الأسطر الأخرى نطاقات رقمية أو الحرف c مفصولة بفواصل."
+      },
+      "juicity": {
+        "congestionControl": "التحكم في الازدحام",
+        "congestionControlHint": "الخوارزمية التي يستخدمها الخادم وتُكتب في رابط المشاركة للعملاء."
+      },
+      "snell": {
+        "version": "الإصدار",
+        "versionHint": "يُقدَّم الإصدار v5 عبر بروتوكول TCP المتوافق مع v4؛ لا يشغّل هذا الخادم وضع وكيل QUIC الخاص بـ Snell v5.",
+        "obfs": "التمويه",
+        "obfsHint": "يُظهر حركة البيانات على أنها HTTP أو TLS. يجب أن يستخدم العملاء الوضع نفسه.",
+        "obfsHost": "مضيف التمويه",
+        "obfsHostHint": "اسم المضيف الذي يُكتب في رابط المشاركة لمصافحة التمويه. اتركه فارغًا ليستخدم العملاء القيمة الافتراضية لديهم.",
+        "udp": "ترحيل UDP",
+        "udpHint": "السماح للعملاء بترحيل UDP عبر هذا الاتصال الوارد."
       },
       "tun": {
         "userLevel": "مستوى المستخدم"

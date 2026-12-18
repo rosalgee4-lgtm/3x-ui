@@ -35,14 +35,15 @@ func (j *TuicJob) Run() {
 		logger.Warning("tuic job: recover traffic journal failed:", journalErr)
 	}
 
+	mgr := tuic.GetManager()
+	epoch := mgr.CredentialEpoch()
 	desired, err := j.inboundService.DesiredTuicInstances()
 	if err != nil {
 		logger.Warning("tuic job: get desired instances failed:", err)
 		return
 	}
-
-	mgr := tuic.GetManager()
-	mgr.Reconcile(desired)
+	// A snapshot overtaken by an immediate apply is dropped; the next tick reads a fresh one.
+	mgr.ReconcileSnapshot(epoch, desired)
 
 	_, clientDeltas := mgr.CollectAllTraffic()
 	onlineEmails, activeTags := mgr.GetActiveClients(30 * time.Second)
@@ -61,8 +62,9 @@ func (j *TuicJob) Run() {
 			mgr.RequeueClientTraffic(clientDeltas)
 			persisted = false
 		} else if needRestart {
+			epoch := mgr.CredentialEpoch()
 			if desired, err := j.inboundService.DesiredTuicInstances(); err == nil {
-				mgr.Reconcile(desired)
+				mgr.ReconcileSnapshot(epoch, desired)
 			}
 		}
 	}

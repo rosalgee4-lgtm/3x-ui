@@ -545,7 +545,7 @@ func (s *ClientService) bulkAttachBatchedNonTunnel(
 				out.needRestart = true
 			} else if ap.inbound.Protocol == model.MTProto {
 				inboundSvc.applyLocalMtproto(ap.inbound.Id)
-			} else if ap.inbound.Protocol == model.TUIC {
+			} else if ap.inbound.Protocol.IsNativeRelay() {
 				inboundSvc.applyLocalTuic(ap.inbound.Id)
 			} else {
 				addOps := make([]runtime.UserAddOp, 0, len(ap.added))
@@ -2239,7 +2239,7 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 						inboundSvc.applyLocalMtproto(wp.inbound.Id)
 					case model.AmneziaWG:
 						inboundSvc.applyLocalAmneziaWG(wp.inbound.Id)
-					case model.TUIC:
+					case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 						inboundSvc.applyLocalTuic(wp.inbound.Id)
 					default:
 						batchOps := make([]runtime.UserAddOp, 0, len(wp.clients))
@@ -2979,7 +2979,7 @@ func (s *ClientService) bulkSetEnableBatchedLocal(
 				inboundSvc.applyLocalMtproto(ep.inbound.Id)
 			case model.AmneziaWG:
 				inboundSvc.applyLocalAmneziaWG(ep.inbound.Id)
-			case model.TUIC:
+			case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 				inboundSvc.applyLocalTuic(ep.inbound.Id)
 			default:
 				if enable {
@@ -3046,14 +3046,23 @@ type bulkSetEnableInboundResult struct {
 
 func applyBulkSidecar(inboundSvc *InboundService, inboundId int, protocol model.Protocol) {
 	defer lockInbound(inboundId).Unlock()
-	switch protocol {
-	case model.MTProto:
+	applyLocalSidecar(inboundSvc, inboundId, protocol)
+}
+
+// applyLocalSidecar re-applies a local sidecar's whole client set; the caller holds the
+// inbound's lock. It reports false for an Xray protocol, which needs per-user API calls.
+func applyLocalSidecar(inboundSvc *InboundService, inboundId int, protocol model.Protocol) bool {
+	switch {
+	case protocol == model.MTProto:
 		inboundSvc.applyLocalMtproto(inboundId)
-	case model.AmneziaWG:
+	case protocol == model.AmneziaWG:
 		inboundSvc.applyLocalAmneziaWG(inboundId)
-	case model.TUIC:
+	case protocol.IsNativeRelay():
 		inboundSvc.applyLocalTuic(inboundId)
+	default:
+		return false
 	}
+	return true
 }
 
 func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, inboundId int, emails []string, scope *GroupBulkScope, enable bool) bulkSetEnableInboundResult {

@@ -39,6 +39,10 @@ const MULTI_CLIENT_PROTOCOLS = new Set([
   'wireguard',
   'amneziawg',
   'tuic',
+  'anytls',
+  'naive',
+  'juicity',
+  'snell',
   'masque',
 ]);
 

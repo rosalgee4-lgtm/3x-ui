@@ -10,6 +10,8 @@ import {
   HysteriaClientSchema,
   MasqueClientSchema,
   MtprotoClientSchema,
+  normalizeJuicityCongestionControl,
+  RelayClientSchema,
   ShadowsocksClientSchema,
   TrojanClientSchema,
   TuicClientSchema,
@@ -177,7 +179,14 @@ export function rawInboundToFormValues(row: RawInboundRow): InboundFormValues {
   const settings = (
     protocol === 'tuic'
       ? { clients: rawSettings.clients, server: resolveTuicServerSettings(rawSettings) }
-      : rawSettings
+      : protocol === 'juicity'
+        ? {
+            ...rawSettings,
+            congestionControl: normalizeJuicityCongestionControl(
+              rawSettings.congestionControl ?? '',
+            ),
+          }
+        : rawSettings
   ) as InboundSettings['settings'];
   const rawStream = coerceJsonObject(row.streamSettings);
   const streamSettings =
@@ -293,6 +302,11 @@ function clientSchemaForProtocol(protocol: string): z.ZodType | null {
       return AmneziawgClientSchema;
     case 'tuic':
       return TuicClientSchema;
+    case 'anytls':
+    case 'naive':
+    case 'juicity':
+    case 'snell':
+      return RelayClientSchema;
     case 'masque':
       return MasqueClientSchema;
     default:

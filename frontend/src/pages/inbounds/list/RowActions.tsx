@@ -14,6 +14,8 @@ import {
   UsergroupDeleteOutlined,
 } from '@ant-design/icons';
 
+import { canMoveInbound } from '@/lib/xray/protocol-capabilities';
+
 import { isInboundMultiUser } from './helpers';
 import type { DBInboundRecord, RowAction } from './types';
 
@@ -80,7 +82,7 @@ export function buildRowActionsMenu({
     icon: <BlockOutlined aria-hidden />,
     label: t('pages.inbounds.clone'),
   });
-  if (canMove) {
+  if (canMove && canMoveInbound(record.protocol)) {
     items.push({
       key: 'move',
       icon: <RetweetOutlined aria-hidden />,

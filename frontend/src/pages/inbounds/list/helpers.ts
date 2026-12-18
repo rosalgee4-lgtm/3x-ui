@@ -92,6 +92,10 @@ export function isInboundMultiUser(record: { protocol: string }): boolean {
     case 'wireguard':
     case 'amneziawg':
     case 'tuic':
+    case 'anytls':
+    case 'naive':
+    case 'juicity':
+    case 'snell':
     case 'masque':
       return true;
     default:

@@ -13,7 +13,7 @@ func (s *InboundService) DesiredTuicInstances() ([]tuic.Instance, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound
 	err := db.Model(model.Inbound{}).
-		Where("protocol = ? AND enable = ? AND node_id IS NULL", model.TUIC, true).
+		Where("protocol IN ? AND enable = ? AND node_id IS NULL", model.NativeRelayProtocols(), true).
 		Find(&inbounds).Error
 	if err != nil {
 		return nil, err
@@ -24,11 +24,11 @@ func (s *InboundService) DesiredTuicInstances() ([]tuic.Instance, error) {
 func configuredTuicInstances(inbounds []*model.Inbound) []tuic.Instance {
 	instances := make([]tuic.Instance, 0)
 	for _, inbound := range inbounds {
-		if inbound.Protocol != model.TUIC || !inbound.Enable || inbound.NodeID != nil {
+		if !inbound.Protocol.IsNativeRelay() || !inbound.Enable || inbound.NodeID != nil {
 			continue
 		}
 		inst, ok := tuic.ConfiguredInstanceFromInbound(inbound)
-		if !ok || tuic.ValidateClients(inst.Clients) != nil {
+		if !ok || inst.ValidateClients() != nil {
 			logger.Warningf("tuic: skipping inbound %d: invalid settings or clients", inbound.Id)
 			continue
 		}
@@ -52,7 +52,7 @@ func supportedTuicRelayClients(inst tuic.Instance) []tuic.TuicClientSettings {
 }
 
 func validateTuicClientEmails(protocol model.Protocol, clients []model.Client) error {
-	if protocol != model.TUIC {
+	if !protocol.IsNativeRelay() {
 		return nil
 	}
 	for _, client := range clients {
@@ -71,7 +71,7 @@ func (s *InboundService) desiredTuicInstances(inbounds []*model.Inbound) ([]tuic
 	}
 	instances := make([]tuic.Instance, 0, len(inbounds))
 	for _, ib := range inbounds {
-		if ib.Protocol != model.TUIC || !ib.Enable || ib.NodeID != nil {
+		if !ib.Protocol.IsNativeRelay() || !ib.Enable || ib.NodeID != nil {
 			continue
 		}
 		if _, ok := tuic.InstanceFromInbound(ib); !ok {
@@ -121,7 +121,7 @@ func (s *InboundService) desiredTuicInstances(inbounds []*model.Inbound) ([]tuic
 
 func (s *InboundService) applyLocalTuic(inboundId int) {
 	inbound, err := s.GetInbound(inboundId)
-	if err != nil || inbound == nil || inbound.Protocol != model.TUIC || inbound.NodeID != nil {
+	if err != nil || inbound == nil || !inbound.Protocol.IsNativeRelay() || inbound.NodeID != nil {
 		return
 	}
 	rt, err := s.runtimeFor(inbound)
@@ -130,9 +130,13 @@ func (s *InboundService) applyLocalTuic(inboundId int) {
 	}
 	payload := inbound
 	if inbound.Enable {
-		if built, bErr := s.buildInboundForLocalRuntime(database.GetDB(), inbound); bErr == nil {
-			payload = built
+		// The stored row still lists depleted clients, so it is never a substitute for the built one.
+		built, bErr := s.buildInboundForLocalRuntime(database.GetDB(), inbound)
+		if bErr != nil {
+			logger.Debug("tuic: immediate client apply skipped for inbound", inboundId, ":", bErr)
+			return
 		}
+		payload = built
 	}
 	if err := rt.UpdateInbound(context.Background(), inbound, payload); err != nil {
 		logger.Debug("tuic: immediate client apply failed for inbound", inboundId, ":", err)

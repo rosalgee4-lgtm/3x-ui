@@ -2,18 +2,22 @@ import { RandomUtil, Wireguard } from '@/utils';
 import { generateAwgObfuscation } from '@/lib/xray/amneziawg-obfuscation';
 
 import type { AmneziawgInboundSettings } from '@/schemas/protocols/inbound/amneziawg';
+import type { AnytlsInboundSettings } from '@/schemas/protocols/inbound/anytls';
 import type { HttpInboundSettings } from '@/schemas/protocols/inbound/http';
 import type { HysteriaClient, HysteriaInboundSettings } from '@/schemas/protocols/inbound/hysteria';
+import type { JuicityInboundSettings } from '@/schemas/protocols/inbound/juicity';
 import {
   MASQUE_DEFAULT_ADDRESS_POOL,
   type MasqueInboundSettings,
 } from '@/schemas/protocols/inbound/masque';
 import type { MixedInboundSettings } from '@/schemas/protocols/inbound/mixed';
 import type { MtprotoClient, MtprotoInboundSettings } from '@/schemas/protocols/inbound/mtproto';
+import type { NaiveInboundSettings } from '@/schemas/protocols/inbound/naive';
 import type {
   ShadowsocksClient,
   ShadowsocksInboundSettings,
 } from '@/schemas/protocols/inbound/shadowsocks';
+import type { SnellInboundSettings } from '@/schemas/protocols/inbound/snell';
 import type { TrojanClient, TrojanInboundSettings } from '@/schemas/protocols/inbound/trojan';
 import type { TuicClient, TuicInboundSettings } from '@/schemas/protocols/inbound/tuic';
 import type { TunInboundSettings } from '@/schemas/protocols/inbound/tun';
@@ -366,6 +370,22 @@ export function createDefaultTuicInboundSettings(): TuicInboundSettings {
   };
 }
 
+export function createDefaultAnytlsInboundSettings(): AnytlsInboundSettings {
+  return { paddingScheme: '', clients: [] };
+}
+
+export function createDefaultNaiveInboundSettings(): NaiveInboundSettings {
+  return { clients: [] };
+}
+
+export function createDefaultJuicityInboundSettings(): JuicityInboundSettings {
+  return { congestionControl: 'bbr', clients: [] };
+}
+
+export function createDefaultSnellInboundSettings(): SnellInboundSettings {
+  return { version: 4, obfs: '', obfsHost: '', udp: true, clients: [] };
+}
+
 // Protocol-aware dispatch over every inbound-settings factory. Mirrors
 // the legacy `Inbound.Settings.getSettings(protocol)` dispatcher, but
 // returns a plain Zod-parsable object instead of a class instance.
@@ -385,6 +405,10 @@ export type AnyInboundSettings =
   | MtprotoInboundSettings
   | AmneziawgInboundSettings
   | TuicInboundSettings
+  | AnytlsInboundSettings
+  | NaiveInboundSettings
+  | JuicityInboundSettings
+  | SnellInboundSettings
   | MasqueInboundSettings;
 
 export function createDefaultInboundSettings(protocol: string): AnyInboundSettings | null {
@@ -415,6 +439,14 @@ export function createDefaultInboundSettings(protocol: string): AnyInboundSettin
       return createDefaultAmneziawgInboundSettings();
     case 'tuic':
       return createDefaultTuicInboundSettings();
+    case 'anytls':
+      return createDefaultAnytlsInboundSettings();
+    case 'naive':
+      return createDefaultNaiveInboundSettings();
+    case 'juicity':
+      return createDefaultJuicityInboundSettings();
+    case 'snell':
+      return createDefaultSnellInboundSettings();
     case 'masque':
       return createDefaultMasqueInboundSettings();
     default:

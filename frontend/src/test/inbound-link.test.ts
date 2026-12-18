@@ -8,6 +8,7 @@ import {
   genAllLinks,
   genHysteriaLink,
   genInboundLinks,
+  genRelayLink,
   genShadowsocksLink,
   genTrojanLink,
   genTuicLink,
@@ -16,6 +17,7 @@ import {
   genVmessLink,
   genWireguardConfig,
   genWireguardLink,
+  getInboundClients,
   isPostQuantumLink,
   preferPublicHost,
   resolveAddr,
@@ -2058,5 +2060,177 @@ describe('copied XHTTP links from stored inbounds', () => {
     const extra = JSON.parse(params.get('extra')!);
     if (xmux && Object.keys(xmux).length) expect(extra.xmux).toEqual(xmux);
     else expect(extra).not.toHaveProperty('xmux');
+  });
+});
+
+// The golden fixtures compare parsed links; these pin the bytes url.Values.Encode and
+// encodeUserinfo produce in internal/sub/relay_links.go: sorted keys, Go's escape set.
+describe('genRelayLink', () => {
+  const relayFixtures = import.meta.glob<{ inbound: DbInboundLike; email: string }>(
+    './golden/fixtures/share-link/{anytls,naive,juicity,snell}-*.json',
+    { eager: true, import: 'default' },
+  );
+  const fixture = (name: string) => {
+    const found = relayFixtures[`./golden/fixtures/share-link/${name}.json`];
+    if (!found) throw new Error(`missing share-link fixture ${name}`);
+    return inboundFromDb(found.inbound);
+  };
+  const uuid = '11111111-1111-4111-8111-111111111111';
+
+  it.each([
+    [
+      'anytls-tls',
+      'anytls://p%40ss%20w@example.test:8443/?alpn=h2%2Chttp%2F1.1&fp=chrome&insecure=0&security=tls&sni=anytls.example.test#golden',
+    ],
+    [
+      'anytls-reality',
+      'anytls://reality-pass@example.test:443/?fp=chrome&pbk=Tx5yj1bRcOPHkdvT2pIAQ2zh0gQ8m4OPdnzqXJxxV3o&security=reality&sid=a3f1&sni=yahoo.com&support-x25519mlkem768=true#golden',
+    ],
+    [
+      'naive-tls',
+      `naive+https://${uuid}:p%40ss%20w@example.test:443/?sni=naive.example.test#golden`,
+    ],
+    [
+      'juicity-tls',
+      `juicity://${uuid}:p%40ss%20w@example.test:8443?allow_insecure=0&congestion_control=bbr&sni=juicity.example.test#golden`,
+    ],
+    [
+      'snell-v5-obfs',
+      'snell://snell%20psk%2F1@example.test:44046?obfs=http&obfs-host=bing.com&udp=true&version=5#golden',
+    ],
+  ])('renders %s exactly as the subscription does', (name, link) => {
+    const inbound = fixture(name);
+    const entries = genAllLinks({
+      inbound,
+      remark: 'golden',
+      client: getInboundClients(inbound)![0],
+      hostOverride: 'example.test',
+      fallbackHostname: 'example.test',
+    });
+    expect(entries.map((entry) => entry.link)).toEqual([link]);
+  });
+
+  it("escapes the characters Go's QueryEscape escapes and encodeURIComponent leaves alone", () => {
+    const link = genRelayLink({
+      inbound: fixture('snell-v5-obfs'),
+      address: '2001:db8::1',
+      clientPassword: "a!b*c'(d)~e+f",
+    });
+    expect(link).toBe(
+      'snell://a%21b%2Ac%27%28d%29~e%2Bf@[2001:db8::1]:44046?obfs=http&obfs-host=bing.com&udp=true&version=5',
+    );
+  });
+
+  it('emits one link per external proxy, overriding the TLS hints and insecure flag', () => {
+    const inbound = fixture('anytls-tls');
+    inbound.streamSettings!.externalProxy = [
+      {
+        forceTls: 'none',
+        dest: 'edge-a.example.test',
+        port: 9443,
+        remark: 'A',
+        sni: 'front.example.test',
+        fingerprint: 'firefox',
+        alpn: ['h3'],
+        allowInsecure: true,
+      },
+      { forceTls: 'same', dest: 'edge-b.example.test', port: 443, remark: 'B' },
+    ];
+    const entries = genAllLinks({
+      inbound,
+      remark: 'node',
+      client: getInboundClients(inbound)![0],
+      fallbackHostname: 'panel.example.test',
+    });
+    expect(entries.map((entry) => entry.link)).toEqual([
+      'anytls://p%40ss%20w@edge-a.example.test:9443/?alpn=h3&fp=firefox&insecure=1&security=tls&sni=front.example.test#node-A',
+      'anytls://p%40ss%20w@edge-b.example.test:443/?alpn=h2%2Chttp%2F1.1&fp=chrome&insecure=0&security=tls&sni=anytls.example.test#node-B',
+    ]);
+  });
+
+  it('carries an external proxy into the juicity and naive server name and insecure flag', () => {
+    const externalProxy = {
+      forceTls: 'same' as const,
+      dest: 'edge.example.test',
+      port: 2053,
+      remark: '',
+      sni: 'front.example.test',
+      allowInsecure: true,
+    };
+    expect(
+      genRelayLink({
+        inbound: fixture('juicity-tls'),
+        address: 'ignored.example.test',
+        clientId: uuid,
+        clientPassword: 'pw',
+        externalProxy,
+      }),
+    ).toBe(
+      `juicity://${uuid}:pw@edge.example.test:2053?allow_insecure=1&congestion_control=bbr&sni=front.example.test`,
+    );
+    expect(
+      genRelayLink({
+        inbound: fixture('naive-tls'),
+        address: 'ignored.example.test',
+        clientId: uuid,
+        clientPassword: 'pw',
+        externalProxy,
+      }),
+    ).toBe(`naive+https://${uuid}:pw@edge.example.test:2053/?sni=front.example.test`);
+  });
+
+  it('reads a relay client stored with the uuid key, as the server does', () => {
+    const entries = genAllLinks({
+      inbound: fixture('naive-tls'),
+      remark: 'golden',
+      client: { uuid, password: 'pw', email: 'alice@example.test' },
+      fallbackHostname: 'panel.example.test',
+    });
+    expect(entries.map((entry) => entry.link)).toEqual([
+      `naive+https://${uuid}:pw@panel.example.test:443/?sni=naive.example.test#golden`,
+    ]);
+  });
+
+  it('keeps the REALITY server name when an external proxy names another', () => {
+    const link = genRelayLink({
+      inbound: fixture('anytls-reality'),
+      address: 'ignored.example.test',
+      clientPassword: 'pw',
+      externalProxy: {
+        forceTls: 'same',
+        dest: 'edge.example.test',
+        port: 443,
+        remark: '',
+        sni: 'front.example.test',
+      },
+    });
+    expect(link).toBe(
+      'anytls://pw@edge.example.test:443/?fp=chrome&pbk=Tx5yj1bRcOPHkdvT2pIAQ2zh0gQ8m4OPdnzqXJxxV3o&security=reality&sid=a3f1&sni=yahoo.com&support-x25519mlkem768=true',
+    );
+  });
+
+  it('defaults Snell to version 4 and leaves obfs-host and a disabled udp out', () => {
+    const inbound = fixture('snell-v5-obfs');
+    Object.assign(inbound.settings, { version: 4, obfs: '', obfsHost: 'bing.com', udp: false });
+    expect(genRelayLink({ inbound, address: 'example.test', clientPassword: 'pw' })).toBe(
+      'snell://pw@example.test:44046?version=4',
+    );
+  });
+
+  it('yields no link without the credentials the scheme needs or for a destination-less proxy', () => {
+    expect(genRelayLink({ inbound: fixture('anytls-tls'), address: 'example.test' })).toBe('');
+    for (const name of ['naive-tls', 'juicity-tls']) {
+      expect(
+        genRelayLink({ inbound: fixture(name), address: 'example.test', clientPassword: 'pw' }),
+      ).toBe('');
+    }
+    expect(
+      genRelayLink({
+        inbound: fixture('anytls-tls'),
+        address: 'example.test',
+        clientPassword: 'pw',
+        externalProxy: { forceTls: 'same', dest: '', port: 443, remark: '' },
+      }),
+    ).toBe('');
   });
 });

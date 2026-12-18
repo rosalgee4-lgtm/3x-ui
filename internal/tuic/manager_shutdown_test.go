@@ -72,7 +72,7 @@ func TestAudit3ManagerStopMustInterruptIdleTCPRelay(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m.StopAll)
-	server := m.servers[inboundID].server
+	server := m.servers[inboundID].server.(*Server)
 	dialCtx, dialCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer dialCancel()
 	conn, err := clientquic.DialAddr(dialCtx, server.packetConn.LocalAddr().String(), &tls.Config{InsecureSkipVerify: true, NextProtos: []string{"h3"}}, &clientquic.Config{EnableDatagrams: true})

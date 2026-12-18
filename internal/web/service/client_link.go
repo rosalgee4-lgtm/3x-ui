@@ -241,7 +241,7 @@ func (s *ClientService) syncInboundDeltas(tx *gorm.DB, deltas []inboundClientDel
 		if !ok {
 			return gorm.ErrRecordNotFound
 		}
-		if meta.protocol == model.TUIC {
+		if meta.protocol.IsNativeRelay() {
 			anyTUIC = true
 		}
 		if err := s.validateProtocolClients(tx, meta.protocol, deltas[i].inboundId, deltas[i].changed, deltas[i].detachEmails, prune); err != nil {
@@ -500,7 +500,7 @@ func checkTuicDuplicateUUIDs(tx *gorm.DB, inboundIDs, clientIDs []int, anyTUIC b
 	}
 	if !anyTUIC {
 		var hasTUIC int
-		if err := tx.Model(&model.Inbound{}).Select("1").Where("protocol = ?", model.TUIC).Limit(1).Scan(&hasTUIC).Error; err != nil {
+		if err := tx.Model(&model.Inbound{}).Select("1").Where("protocol IN ?", model.NativeRelayProtocols()).Limit(1).Scan(&hasTUIC).Error; err != nil {
 			return err
 		}
 		if hasTUIC != 1 {
@@ -529,14 +529,27 @@ func checkTuicDuplicateUUIDs(tx *gorm.DB, inboundIDs, clientIDs []int, anyTUIC b
 		err := tx.Raw(`SELECT ci.inbound_id FROM clients c
             JOIN client_inbounds ci ON ci.client_id = c.id
             JOIN inbounds i ON i.id = ci.inbound_id
-            WHERE i.protocol = ? AND c.uuid <> '' AND ci.inbound_id IN ?
+            WHERE i.protocol IN ? AND c.uuid <> '' AND ci.inbound_id IN ?
             GROUP BY ci.inbound_id, LOWER(c.uuid) HAVING COUNT(*) > 1
-            ORDER BY ci.inbound_id LIMIT 1`, model.TUIC, ids).Scan(&duplicateInbound).Error
+            ORDER BY ci.inbound_id LIMIT 1`, model.NativeRelayProtocols(), ids).Scan(&duplicateInbound).Error
 		if err != nil {
 			return err
 		}
 		if duplicateInbound != 0 {
 			return &inboundClientValidationError{duplicateInbound, errTuicDuplicateUUID}
+		}
+		// AnyTLS and Snell identify a client by its password alone, wherever the change came from.
+		err = tx.Raw(`SELECT ci.inbound_id FROM clients c
+            JOIN client_inbounds ci ON ci.client_id = c.id
+            JOIN inbounds i ON i.id = ci.inbound_id
+            WHERE i.protocol IN ? AND c.password <> '' AND ci.inbound_id IN ?
+            GROUP BY ci.inbound_id, c.password HAVING COUNT(*) > 1
+            ORDER BY ci.inbound_id LIMIT 1`, []model.Protocol{model.AnyTLS, model.Snell}, ids).Scan(&duplicateInbound).Error
+		if err != nil {
+			return err
+		}
+		if duplicateInbound != 0 {
+			return &inboundClientValidationError{duplicateInbound, errRelayDuplicatePassword}
 		}
 	}
 	return nil
@@ -1066,11 +1079,13 @@ func (e *inboundClientValidationError) Unwrap() error { return e.cause }
 
 var errTuicDuplicateUUID = errors.New("TUIC: duplicate client UUID within inbound")
 
+var errRelayDuplicatePassword = errors.New("two clients of this inbound share one password")
+
 // validateProtocolClients runs inside the write every path linking clients to an inbound
 // shares, so a client the protocol's core config would refuse never reaches it.
 func (s *ClientService) validateProtocolClients(tx *gorm.DB, protocol model.Protocol, inboundID int, changed []model.Client, detached []string, prune bool) error {
 	switch protocol {
-	case model.TUIC:
+	case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 		return s.validateTuicIdentities(tx, inboundID, changed, detached, prune)
 	case model.MASQUE:
 		if err := validateMasqueEmails(changed); err != nil {

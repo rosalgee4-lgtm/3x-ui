@@ -864,3 +864,346 @@ describe('Shadowsocks REALITY form', () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+// AnyTLS, NaiveProxy, Juicity and Snell are served by the panel: the form offers only the
+// securities validateRelayProtocolSettings accepts and none of the Xray-only tabs.
+describe('native relay inbound form', () => {
+  const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+  const securityOptions = () =>
+    within(screen.getByRole('radio', { name: 'TLS' }).closest('.ant-radio-group') as HTMLElement)
+      .getAllByRole('radio')
+      .map((radio) => radio.closest('label')?.textContent);
+
+  async function pickProtocol(protocol: string) {
+    chooseProtocol(protocol);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+
+  async function fillCertificate() {
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    fireEvent.change(await screen.findByLabelText('Public Key'), {
+      target: { value: '/etc/ssl/certs/relay.crt' },
+    });
+    fireEvent.change(screen.getByLabelText('Private Key'), {
+      target: { value: '/etc/ssl/private/relay.key' },
+    });
+  }
+
+  async function savedPayload() {
+    const post = vi.mocked(HttpUtil.post);
+    fireEvent.click(primaryButton());
+    const isAdd = ([url]: unknown[]) => url === '/panel/api/inbounds/add';
+    await waitFor(() => expect(post.mock.calls.some(isAdd)).toBe(true));
+    const payload = post.mock.calls.find(isAdd)![1] as {
+      protocol: string;
+      port: number;
+      tag: string;
+      settings: string;
+      streamSettings: string;
+      sniffing: string;
+    };
+    return {
+      ...payload,
+      settings: JSON.parse(payload.settings) as Record<string, unknown>,
+      streamSettings: JSON.parse(payload.streamSettings) as Record<string, unknown>,
+    };
+  }
+
+  it('adds an AnyTLS inbound on TLS and offers REALITY but not None', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    renderModal();
+    await pickProtocol('anytls');
+
+    expect(tabNames()).toEqual(['Basics', 'Protocol', 'Security', 'Advanced']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    expect(securityOptions()).toEqual(['TLS', 'Reality']);
+    expect(
+      screen
+        .getByRole('radio', { name: 'TLS' })
+        .closest('label')
+        ?.classList.contains('ant-radio-button-wrapper-checked'),
+    ).toBe(true);
+
+    await fillCertificate();
+    const payload = await savedPayload();
+    expect(payload.protocol).toBe('anytls');
+    expect(payload.tag).toBe(`in-${payload.port}-tcp`);
+    expect(payload.settings).toEqual({ paddingScheme: '', clients: [] });
+    expect(payload.streamSettings).toMatchObject({
+      network: 'tcp',
+      security: 'tls',
+      tlsSettings: {
+        alpn: ['h2', 'http/1.1'],
+        certificates: [
+          { certificateFile: '/etc/ssl/certs/relay.crt', keyFile: '/etc/ssl/private/relay.key' },
+        ],
+      },
+    });
+    expect(payload.sniffing).toBe('');
+  });
+
+  it('blocks an AnyTLS padding scheme the backend would refuse', async () => {
+    const post = vi.mocked(HttpUtil.post);
+    post.mockClear();
+    messageError.mockClear();
+    renderModal();
+    await pickProtocol('anytls');
+    await fillCertificate();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Protocol' }));
+    fireEvent.change(screen.getByLabelText('Padding Scheme'), { target: { value: '0=30-30' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Basics' }));
+    fireEvent.click(primaryButton());
+
+    await waitFor(() =>
+      expect(messageError).toHaveBeenCalledWith(expect.stringContaining('Invalid padding scheme.')),
+    );
+    expect(screen.getByRole('tab', { name: 'Protocol' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('offers NaiveProxy TLS only and no protocol fields', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    renderModal();
+    await pickProtocol('naive');
+
+    expect(tabNames()).toEqual(['Basics', 'Security', 'Advanced']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    expect(securityOptions()).toEqual(['TLS']);
+
+    await fillCertificate();
+    const payload = await savedPayload();
+    expect(payload.protocol).toBe('naive');
+    expect(payload.settings).toEqual({ clients: [] });
+    expect(payload.streamSettings).toMatchObject({ network: 'tcp', security: 'tls' });
+  });
+
+  it('adds a Juicity inbound on a UDP port with an h3 certificate block', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    renderModal();
+    await pickProtocol('juicity');
+
+    expect(tabNames()).toEqual(['Basics', 'Protocol', 'Security', 'Advanced']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Protocol' }));
+    chooseSelectOption(screen.getByLabelText('Congestion Control').id, 'CUBIC');
+
+    await fillCertificate();
+    expect(securityOptions()).toEqual(['TLS']);
+    const payload = await savedPayload();
+    expect(payload.protocol).toBe('juicity');
+    expect(payload.tag).toBe(`in-${payload.port}-udp`);
+    expect(payload.settings).toEqual({ congestionControl: 'cubic', clients: [] });
+    expect(payload.streamSettings).toMatchObject({
+      network: 'tcp',
+      security: 'tls',
+      tlsSettings: { alpn: ['h3'] },
+    });
+  });
+
+  it('adds a Snell inbound without a security tab and asks for an obfs host only with obfs', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    renderModal();
+    await pickProtocol('snell');
+
+    expect(tabNames()).toEqual(['Basics', 'Protocol', 'Advanced']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Protocol' }));
+    expect(screen.queryByLabelText('Obfuscation Host')).toBeNull();
+    chooseSelectOption(screen.getByLabelText('Version').id, 'v5');
+    chooseSelectOption(screen.getByLabelText('Obfuscation').id, 'HTTP');
+    fireEvent.change(await screen.findByLabelText('Obfuscation Host'), {
+      target: { value: 'bing.com' },
+    });
+
+    const payload = await savedPayload();
+    expect(payload.protocol).toBe('snell');
+    expect(payload.settings).toEqual({
+      version: 5,
+      obfs: 'http',
+      obfsHost: 'bing.com',
+      udp: true,
+      clients: [],
+    });
+    expect(payload.streamSettings).toEqual({
+      network: 'tcp',
+      tcpSettings: { acceptProxyProtocol: false },
+      security: 'none',
+    });
+    expect(payload.sniffing).toBe('');
+  });
+
+  it('sends a Snell inbound stored with TLS to Advanced, the only tab that can fix it', async () => {
+    const post = vi.mocked(HttpUtil.post);
+    post.mockClear();
+    messageError.mockClear();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    const snell = new DBInbound({
+      id: 77,
+      port: 44046,
+      listen: '',
+      protocol: 'snell',
+      remark: 'snell',
+      enable: true,
+      settings: { version: 4, obfs: '', obfsHost: '', udp: true, clients: [] },
+      streamSettings: {
+        network: 'tcp',
+        security: 'tls',
+        tcpSettings: {},
+        tlsSettings: { certificates: [{ certificateFile: '/c.pem', keyFile: '/k.pem' }] },
+      },
+      sniffing: {},
+      nodeId: null,
+      shareAddrStrategy: 'listen',
+      shareAddr: '',
+    });
+    await renderCloneLikeEdit(snell);
+    expect(tabNames()).toEqual(['Basics', 'Protocol', 'Advanced']);
+
+    fireEvent.click(primaryButton());
+
+    await waitFor(() =>
+      expect(messageError).toHaveBeenCalledWith(
+        expect.stringContaining('This protocol does not support the selected security.'),
+      ),
+    );
+    expect(screen.getByRole('tab', { name: 'Advanced' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  const relayInbound = (
+    protocol: string,
+    settings: Record<string, unknown>,
+    streamSettings: Record<string, unknown>,
+  ) =>
+    new DBInbound({
+      id: 78,
+      port: 44047,
+      listen: '',
+      protocol,
+      remark: protocol,
+      enable: true,
+      settings: { ...settings, clients: [] },
+      streamSettings,
+      sniffing: {},
+      nodeId: null,
+      shareAddrStrategy: 'listen',
+      shareAddr: '',
+    });
+  const relayCert = { certificateFile: '/c.pem', keyFile: '/k.pem' };
+
+  async function updatedPayload() {
+    const post = vi.mocked(HttpUtil.post);
+    fireEvent.click(primaryButton());
+    const isUpdate = ([url]: unknown[]) => url === '/panel/api/inbounds/update/78';
+    await waitFor(() => expect(post.mock.calls.some(isUpdate)).toBe(true));
+    const payload = post.mock.calls.find(isUpdate)![1] as {
+      settings: string;
+      streamSettings: string;
+    };
+    return {
+      settings: JSON.parse(payload.settings) as Record<string, unknown>,
+      streamSettings: JSON.parse(payload.streamSettings) as Record<string, unknown>,
+    };
+  }
+
+  it('shows a Juicity congestion control stored in a legacy spelling as the one the server runs', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    await renderCloneLikeEdit(
+      relayInbound(
+        'juicity',
+        { congestionControl: 'RENO' },
+        { network: 'tcp', security: 'tls', tlsSettings: { certificates: [relayCert] } },
+      ),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Protocol' }));
+    const select = screen.getByLabelText('Congestion Control') as HTMLSelectElement;
+    expect(select.selectedOptions[0].text).toBe('New Reno');
+
+    const payload = await updatedPayload();
+    expect(payload.settings).toEqual({ congestionControl: 'new_reno' });
+  });
+
+  it('seeds the QUIC TLS block when a Juicity inbound stored without TLS switches to TLS', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    await renderCloneLikeEdit(
+      relayInbound('juicity', { congestionControl: 'bbr' }, { network: 'tcp', security: 'none' }),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'TLS' }));
+    await act(async () => {});
+    fireEvent.change(await screen.findByLabelText('Public Key'), {
+      target: { value: '/etc/ssl/certs/relay.crt' },
+    });
+    fireEvent.change(screen.getByLabelText('Private Key'), {
+      target: { value: '/etc/ssl/private/relay.key' },
+    });
+
+    const payload = await updatedPayload();
+    const tls = payload.streamSettings.tlsSettings as { alpn: string[]; settings: object };
+    expect(payload.streamSettings.security).toBe('tls');
+    expect(tls.alpn).toEqual(['h3']);
+    expect(tls.settings).not.toHaveProperty('fingerprint');
+  });
+
+  it('hides the REALITY master key log on AnyTLS unless a stored one must be cleared', async () => {
+    const reality = (masterKeyLog: string) => ({
+      network: 'tcp',
+      security: 'reality',
+      tcpSettings: {},
+      realitySettings: {
+        target: 'example.com:443',
+        serverNames: ['example.com'],
+        privateKey: 'private-key',
+        shortIds: [''],
+        masterKeyLog,
+      },
+    });
+    await renderCloneLikeEdit(relayInbound('anytls', { paddingScheme: '' }, reality('')));
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    expect(screen.queryByLabelText('Master Key Log')).toBeNull();
+    cleanup();
+
+    const post = vi.mocked(HttpUtil.post);
+    post.mockClear();
+    messageError.mockClear();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    await renderCloneLikeEdit(relayInbound('anytls', { paddingScheme: '' }, reality('/tmp/k.log')));
+    fireEvent.click(primaryButton());
+    await waitFor(() =>
+      expect(messageError).toHaveBeenCalledWith(
+        expect.stringContaining('This protocol cannot write a REALITY master key log.'),
+      ),
+    );
+    expect(screen.getByLabelText('Master Key Log')).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('says a Snell v5 inbound is served over the v4-compatible TCP wire', async () => {
+    renderModal();
+    await pickProtocol('snell');
+    fireEvent.click(screen.getByRole('tab', { name: 'Protocol' }));
+    const hint = /v4-compatible TCP wire/;
+    expect(screen.queryByText(hint)).toBeNull();
+    chooseSelectOption(screen.getByLabelText('Version').id, 'v5');
+    expect(await screen.findByText(hint)).toBeTruthy();
+  });
+
+  it('drops the relay TLS block when the protocol changes back to VLESS', async () => {
+    vi.mocked(HttpUtil.post).mockClear();
+    renderModal();
+    await pickProtocol('juicity');
+    await pickProtocol('vless');
+
+    const payload = await savedPayload();
+    expect(payload.protocol).toBe('vless');
+    expect(payload.streamSettings.security).toBe('none');
+    expect(payload.streamSettings.tlsSettings).toBeUndefined();
+  });
+});

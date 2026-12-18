@@ -50,7 +50,7 @@ func TestAudit3ManagerEnsureActualSendersWithPersistentTraffic(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer manager.StopAll()
-	server := manager.servers[inst.Id].server
+	server := manager.servers[inst.Id].server.(*Server)
 	listener := server.quicListener
 	address := server.packetConn.LocalAddr().String()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

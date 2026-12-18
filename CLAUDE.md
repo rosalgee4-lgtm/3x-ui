@@ -42,6 +42,14 @@ file locations when it can answer in one hop.
   category index + paged entries) and `geosite:`/`geoip:`/`ext:` token parsing.
 - `internal/mtproto/` — MTProto inbounds via the bundled `mtg-multi` binary.
 - `internal/tuic/` — TUIC v5 inbounds: `tuic-server` sidecar supervisor, native Go UDP relay traffic metering.
+  Its manager, relay gate and loopback SOCKS bridge also host the other native relay
+  protocols (`model.Protocol.IsNativeRelay()`), each registered with `tuic.RegisterDriver`.
+- `internal/relaysrv/` — shared base for those drivers: user table, session revocation,
+  traffic counters, relay dial + pipe, TLS/REALITY from `streamSettings`; `relaytest/` is
+  the SOCKS5 stand-in their tests relay into.
+- `internal/anytls/`, `internal/naive/`, `internal/juicity/`, `internal/snell/` — AnyTLS
+  (TLS or REALITY), NaiveProxy (HTTP/2 CONNECT), Juicity (QUIC) and Snell v4/v5 inbounds.
+  Local panel only: none of them is node-eligible.
 - `internal/amneziawg/` — AmneziaWG protocol shape: instance/peer derivation
   from an inbound, 3.1 obfuscation param generation + validation, port-forward
   spec parsing.
@@ -170,7 +178,9 @@ file locations when it can answer in one hop.
 - Postgres, xray-gRPC-e2e, master+node and scale tests `t.Skip` unless
   `XUI_TEST_PG_DSN`, `XUI_DB_TYPE`+`XUI_DB_DSN`, `XRAY_E2E_BINARY`,
   `XUI_NODE_E2E_BINARY` or `XUI_SCALE_TEST` is set — a green `go test ./...`
-  does not mean those paths ran.
+  does not mean those paths ran. The same holds for the real-client checks of the
+  native relay inbounds: `XUI_RELAY_INTEROP_CLIENT` (mihomo, `tools/relayinterop`)
+  and `XUI_JUICITY_INTEROP_CLIENT` (`tools/juicityinterop`), each its own Go module.
 
 ## Frontend conventions (summary; full version in frontend/CLAUDE.md)
 - Ant Design 6 only — no Tailwind/shadcn. Targeted tweaks, not rewrites.

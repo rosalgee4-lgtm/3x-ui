@@ -799,7 +799,7 @@ func (s *ClientService) createBatchedNonTunnel(inboundSvc *InboundService, clien
 				out.needRestart = true
 			} else if wp.inbound.Protocol == model.MTProto {
 				inboundSvc.applyLocalMtproto(wp.inbound.Id)
-			} else if wp.inbound.Protocol == model.TUIC {
+			} else if wp.inbound.Protocol.IsNativeRelay() {
 				inboundSvc.applyLocalTuic(wp.inbound.Id)
 			} else if wp.client.Enable {
 				// Keep Replace=true so legacy Shadowsocks always pre-removes any stale live
@@ -1117,7 +1117,7 @@ func (s *ClientService) fillProtocolDefaultsAgainstExisting(c *model.Client, ib 
 		if c.Secret == "" {
 			c.Secret = model.GenerateFakeTLSSecret(mtprotoDomainFromSettings(ib.Settings))
 		}
-	case model.TUIC:
+	case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 		if err := tuic.ValidateRelayEmail(c.Email); err != nil {
 			return err
 		}
@@ -1333,7 +1333,7 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		var attached int64
 		if err := database.GetDB().Model(&model.Inbound{}).
 			Joins("JOIN client_inbounds ci ON ci.inbound_id = inbounds.id").
-			Where("ci.client_id = ? AND inbounds.protocol = ?", id, model.TUIC).Count(&attached).Error; err != nil {
+			Where("ci.client_id = ? AND inbounds.protocol IN ?", id, model.NativeRelayProtocols()).Count(&attached).Error; err != nil {
 			return false, err
 		}
 		if attached > 0 {
@@ -1952,7 +1952,7 @@ func (s *ClientService) updateBatchedNonTunnel(
 			continue
 		}
 		if wp.inbound.Protocol != model.MTProto &&
-			wp.inbound.Protocol != model.TUIC &&
+			!wp.inbound.Protocol.IsNativeRelay() &&
 			wp.oldClient.Enable && wp.newClient.Enable &&
 			wp.oldClient.Reverse == nil && wp.newClient.Reverse == nil &&
 			!wasTrafficDisabled &&
@@ -1989,7 +1989,7 @@ func (s *ClientService) updateBatchedNonTunnel(
 			out.needRestart = true
 		} else if wp.inbound.Protocol == model.MTProto {
 			inboundSvc.applyLocalMtproto(wp.inbound.Id)
-		} else if wp.inbound.Protocol == model.TUIC {
+		} else if wp.inbound.Protocol.IsNativeRelay() {
 			inboundSvc.applyLocalTuic(wp.inbound.Id)
 		} else {
 			if wp.oldClient.Enable {
@@ -2593,7 +2593,7 @@ func (s *ClientService) attachBatchedNonTunnel(inboundSvc *InboundService, clien
 				out.needRestart = true
 			} else if wp.inbound.Protocol == model.MTProto {
 				inboundSvc.applyLocalMtproto(wp.inbound.Id)
-			} else if wp.inbound.Protocol == model.TUIC {
+			} else if wp.inbound.Protocol.IsNativeRelay() {
 				inboundSvc.applyLocalTuic(wp.inbound.Id)
 			} else if wp.client.Enable && trafficEnabled {
 				op := runtime.UserAddOp{

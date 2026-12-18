@@ -28,6 +28,10 @@ const PROTOCOL_LABELS: Record<string, string> = {
   tg: 'MTProto',
   vpn: 'AmneziaWG',
   tuic: 'TUIC',
+  anytls: 'AnyTLS',
+  'naive+https': 'NaiveProxy',
+  juicity: 'Juicity',
+  snell: 'Snell',
   masque: 'MASQUE',
 };
 
@@ -42,6 +46,10 @@ const PROTOCOL_COLORS: Record<string, string> = {
   MTProto: 'blue',
   AmneziaWG: 'yellow',
   TUIC: 'orange',
+  AnyTLS: 'green',
+  NaiveProxy: 'lime',
+  Juicity: 'gold',
+  Snell: 'cyan',
   MASQUE: 'red',
 };
 
@@ -79,7 +87,7 @@ function fromBase64Url(value: string): string {
    into the body a client app imports, so there is nothing to strip here. */
 export function parseLinkParts(link: string): LinkParts | null {
   const trimmed = link.trim();
-  const scheme = /^([a-z0-9]+):\/\//i.exec(trimmed)?.[1]?.toLowerCase() ?? '';
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(trimmed)?.[1]?.toLowerCase() ?? '';
   if (!scheme) return null;
   const protocol = PROTOCOL_LABELS[scheme] ?? scheme.charAt(0).toUpperCase() + scheme.slice(1);
   let network = '';
@@ -135,8 +143,13 @@ export function parseLinkParts(link: string): LinkParts | null {
       /* not URL-shaped, fall back to protocol only */
     }
     if (scheme === 'tg') security = 'FakeTLS';
-    if (scheme === 'tuic') {
+    if (scheme === 'tuic' || scheme === 'juicity') {
       network = 'quic';
+      security = 'TLS';
+    }
+    /* naive+https carries no security param: the scheme itself says HTTP/2 over TLS. */
+    if (scheme === 'naive+https') {
+      network = 'h2';
       security = 'TLS';
     }
   }

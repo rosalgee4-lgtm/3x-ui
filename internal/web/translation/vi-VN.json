@@ -763,6 +763,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "Hạt giống theo từng client — bảng điều khiển suy ra đường dẫn spx riêng cho mỗi client từ đó; tạo lại để xoay đường dẫn của tất cả",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY yêu cầu mạng Shadowsocks chỉ dùng TCP. UDP gốc không được REALITY bảo vệ.",
+        "relaySecurityUnsupported": "Giao thức này không hỗ trợ kiểu bảo mật đã chọn.",
+        "relayTlsCertificateRequired": "Giao thức này cần chứng chỉ máy chủ có mục đích encipherment; chứng chỉ issue và verify không được dùng để phục vụ.",
+        "relayMasterKeyLogUnsupported": "Giao thức này không thể ghi nhật ký khóa chính REALITY. Hãy xóa Nhật ký khóa chính để lưu.",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY chỉ được phân phối qua đăng ký JSON của Xray. Các xuất ss://, QR, Clash/Mihomo và URI khác sẽ bỏ qua inbound này thay vì hạ cấp bảo vệ.",
         "getNewCert": "Lấy chứng chỉ mới",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Fail2ban không khả dụng trên Windows nên không thể áp dụng giới hạn IP.",
       "limitIpDisabled": "Tính năng giới hạn IP đã bị tắt trên máy chủ này.",
       "password": "Mật khẩu",
-      "passwordDesc": "Được dùng bởi các client Trojan, Shadowsocks, TUIC và MASQUE; bị bỏ qua đối với VLESS, VMess, Hysteria và WireGuard.",
+      "passwordDesc": "Được dùng bởi các client Trojan, Shadowsocks, TUIC, AnyTLS, NaiveProxy, Juicity, Snell và MASQUE; bị bỏ qua đối với VLESS, VMess, Hysteria và WireGuard.",
       "subId": "ID đăng ký",
       "subIdDesc": "Cũng được dùng làm mã mời bot Telegram của client này: ai gửi mã này cho bot sẽ được liên kết với client. Hãy để mã dài và ngẫu nhiên — ID ngắn hoặc dễ đoán có thể bị người khác chiếm.",
       "online": "Trực tuyến",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "Tên máy chủ TLS trong cấu hình máy khách.",
         "sniRequired": "Nhập tên miền để tự điền đường dẫn chứng chỉ."
+      },
+      "anytls": {
+        "paddingScheme": "Lược đồ đệm",
+        "paddingSchemeHint": "Mỗi dòng một quy tắc, ví dụ stop=8 hoặc 0=30-30. Để trống để dùng mặc định của giao thức.",
+        "paddingSchemeInvalid": "Lược đồ đệm không hợp lệ. Mỗi dòng viết một quy tắc khóa=giá trị, phải có một dòng stop=<số lượng>, các dòng còn lại dùng các khoảng min-max hoặc c, phân tách bằng dấu phẩy."
+      },
+      "juicity": {
+        "congestionControl": "Kiểm soát tắc nghẽn",
+        "congestionControlHint": "Thuật toán máy chủ sử dụng và được ghi vào liên kết chia sẻ cho máy khách."
+      },
+      "snell": {
+        "version": "Phiên bản",
+        "versionHint": "v5 được phục vụ qua giao thức TCP tương thích v4; máy chủ này không chạy chế độ proxy QUIC của Snell v5.",
+        "obfs": "Làm rối",
+        "obfsHint": "Ngụy trang lưu lượng thành HTTP hoặc TLS. Máy khách phải dùng cùng chế độ.",
+        "obfsHost": "Host làm rối",
+        "obfsHostHint": "Tên máy chủ được ghi vào liên kết chia sẻ cho bước bắt tay làm rối. Để trống để máy khách dùng giá trị mặc định của nó.",
+        "udp": "Chuyển tiếp UDP",
+        "udpHint": "Cho phép máy khách chuyển tiếp UDP qua inbound này."
       },
       "tun": {
         "userLevel": "Mức Người Dùng"

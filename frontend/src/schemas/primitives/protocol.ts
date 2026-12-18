@@ -14,6 +14,10 @@ export const ProtocolSchema = z.enum([
   'mtproto',
   'amneziawg',
   'tuic',
+  'anytls',
+  'naive',
+  'juicity',
+  'snell',
   'masque',
 ]);
 export type Protocol = z.infer<typeof ProtocolSchema>;
@@ -38,5 +42,9 @@ export const Protocols = Object.freeze({
   MTPROTO: 'mtproto',
   AMNEZIAWG: 'amneziawg',
   TUIC: 'tuic',
+  ANYTLS: 'anytls',
+  NAIVE: 'naive',
+  JUICITY: 'juicity',
+  SNELL: 'snell',
   MASQUE: 'masque',
 });

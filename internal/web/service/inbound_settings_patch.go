@@ -1274,12 +1274,12 @@ func validateClientProtocolCredentials(protocol model.Protocol, client model.Cli
 		if client.AdTag != "" && !model.ValidMtprotoAdTag(client.AdTag) {
 			return common.NewError("mtproto client ad tag must be 32 hex characters")
 		}
-	case model.TUIC:
+	case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 		if client.ID == "" {
 			return common.NewError("empty client ID")
 		}
 		if client.Password == "" {
-			return common.NewError("tuic client requires a password")
+			return common.NewErrorf("%s client requires a password", protocol)
 		}
 		if client.Email == "" {
 			return common.NewError("empty client email")

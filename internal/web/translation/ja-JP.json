@@ -763,6 +763,9 @@
         "spiderX": "SpiderX",
         "spiderXHint": "クライアントごとのシード。パネルはこれから各クライアント固有の spx パスを生成します。再生成で全員のパスを更新します",
         "shadowsocksRealityTcpOnly": "Shadowsocks REALITY は Shadowsocks のネットワークを TCP のみにする必要があります。ネイティブ UDP は REALITY で保護されません。",
+        "relaySecurityUnsupported": "このプロトコルは選択したセキュリティに対応していません。",
+        "relayTlsCertificateRequired": "このプロトコルには用途が encipherment のサーバー証明書が必要です。issue と verify の証明書は使用されません。",
+        "relayMasterKeyLogUnsupported": "このプロトコルは REALITY のマスターキーログを書き出せません。保存するにはマスターキーログを空にしてください。",
         "shadowsocksRealityJsonOnly": "Shadowsocks REALITY は Xray JSON サブスクリプションでのみ配布されます。ss://、QR、Clash/Mihomo などの URI エクスポートでは、ダウングレードせずにこの inbound を省略します。",
         "getNewCert": "新しい証明書を取得",
         "mldsa65Seed": "mldsa65 Seed",
@@ -991,7 +994,7 @@
       "limitIpFail2banWindows": "Windows では Fail2ban を利用できないため、IP 制限を適用できません。",
       "limitIpDisabled": "このサーバーでは IP 制限機能が無効になっています。",
       "password": "パスワード",
-      "passwordDesc": "Trojan、Shadowsocks、TUIC、MASQUE のクライアントが使用します。VLESS、VMess、Hysteria、WireGuard では無視されます。",
+      "passwordDesc": "Trojan、Shadowsocks、TUIC、AnyTLS、NaiveProxy、Juicity、Snell、MASQUE のクライアントが使用します。VLESS、VMess、Hysteria、WireGuard では無視されます。",
       "subId": "サブスクリプション ID",
       "subIdDesc": "このクライアントの Telegram ボット招待コードとしても使われます。ボットに送信した人がこのクライアントに紐付けられます。長くランダムな値にしてください。短い、または推測しやすい ID は他人に取得されるおそれがあります。",
       "online": "オンライン",
@@ -2598,6 +2601,25 @@
         "sni": "SNI",
         "sniHint": "クライアント設定の TLS サーバー名。",
         "sniRequired": "証明書パスの自動入力にはドメインを指定してください。"
+      },
+      "anytls": {
+        "paddingScheme": "パディングスキーム",
+        "paddingSchemeHint": "1 行に 1 ルール (例: stop=8、0=30-30)。空欄にするとプロトコルの既定値を使用します。",
+        "paddingSchemeInvalid": "パディングスキームが無効です。1 行に key=value のルールを 1 つ書き、stop=<回数> の行を含め、その他の行の値には min-max の範囲または c をカンマ区切りで指定してください。"
+      },
+      "juicity": {
+        "congestionControl": "輻輳制御",
+        "congestionControlHint": "サーバーが使用し、クライアント向けの共有リンクにも書き込まれる方式。"
+      },
+      "snell": {
+        "version": "バージョン",
+        "versionHint": "v5 は v4 互換の TCP 通信で提供されます。このサーバーは Snell v5 の QUIC プロキシモードを実行しません。",
+        "obfs": "難読化",
+        "obfsHint": "通信を HTTP または TLS に見せかけます。クライアントも同じモードを使う必要があります。",
+        "obfsHost": "難読化ホスト",
+        "obfsHostHint": "難読化ハンドシェイク用に共有リンクへ書き込むホスト名。空欄にするとクライアントの既定値が使われます。",
+        "udp": "UDP リレー",
+        "udpHint": "クライアントがこのインバウンド経由で UDP を中継できるようにします。"
       },
       "tun": {
         "userLevel": "ユーザーレベル"

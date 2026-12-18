@@ -1049,6 +1049,153 @@ export function genTuicLink(input: GenTuicLinkInput): string {
   return url.toString();
 }
 
+export interface GenRelayLinkInput {
+  inbound: Inbound;
+  address: string;
+  port?: number;
+  remark?: string;
+  clientId?: string;
+  clientPassword?: string;
+  externalProxy?: ExternalProxyEntry | null;
+}
+
+// Go's url.QueryEscape: the relay links must read byte for byte like internal/sub/relay_links.go.
+function goQueryEscape(value: string): string {
+  return encodeURIComponent(value)
+    .replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replaceAll('%20', '+');
+}
+
+function relayUserinfo(value: string): string {
+  return goQueryEscape(value).replaceAll('+', '%20');
+}
+
+// Keys are sorted because the Go generator serializes them through url.Values.Encode.
+function relayLinkWithParams(base: string, params: Record<string, string>, remark: string): string {
+  const query = Object.keys(params)
+    .sort()
+    .map((key) => `${goQueryEscape(key)}=${goQueryEscape(params[key])}`)
+    .join('&');
+  const fragment = remark ? `#${encodeURIComponent(remark)}` : '';
+  return `${base}${query ? `?${query}` : ''}${fragment}`;
+}
+
+// An external proxy overrides sni, alpn and fp, as relayTLSParams does in the Go generator.
+function relayTlsParams(
+  stream: Inbound['streamSettings'],
+  externalProxy: ExternalProxyEntry | null,
+): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (stream?.security === 'tls') {
+    const tls = stream.tlsSettings;
+    if (tls.serverName.length > 0) params.sni = tls.serverName;
+    if (tls.alpn.length > 0) params.alpn = tls.alpn.join(',');
+    if (tls.settings.fingerprint.length > 0) params.fp = tls.settings.fingerprint;
+  }
+  if (externalProxy?.sni) params.sni = externalProxy.sni;
+  if (externalProxy?.fingerprint) params.fp = externalProxy.fingerprint;
+  if (externalProxy?.alpn && externalProxy.alpn.length > 0) {
+    params.alpn = externalProxy.alpn.join(',');
+  }
+  return params;
+}
+
+function relaySniParam(
+  stream: Inbound['streamSettings'],
+  externalProxy: ExternalProxyEntry | null,
+): Record<string, string> {
+  const { sni } = relayTlsParams(stream, externalProxy);
+  return sni ? { sni } : {};
+}
+
+function anytlsSecurityParams(
+  stream: Inbound['streamSettings'],
+  externalProxy: ExternalProxyEntry | null,
+): Record<string, string> {
+  if (stream?.security !== 'reality') {
+    const insecure = externalProxy?.allowInsecure ? '1' : '0';
+    return { security: 'tls', ...relayTlsParams(stream, externalProxy), insecure };
+  }
+  const reality = new URLSearchParams();
+  writeRealityParams(stream, reality, '');
+  reality.delete('spx');
+  // The REALITY server drops a ClientHello without an X25519MLKEM768 key share.
+  return {
+    security: 'reality',
+    ...Object.fromEntries(reality),
+    'support-x25519mlkem768': 'true',
+  };
+}
+
+function snellParams(settings: Record<string, unknown>): Record<string, string> {
+  const params: Record<string, string> = { version: settings.version === 5 ? '5' : '4' };
+  if (typeof settings.obfs === 'string' && settings.obfs !== '') {
+    params.obfs = settings.obfs;
+    if (typeof settings.obfsHost === 'string' && settings.obfsHost !== '') {
+      params['obfs-host'] = settings.obfsHost;
+    }
+  }
+  // Converters read an absent udp as off, so only the enabled state is spelled out.
+  if (settings.udp !== false) params.udp = 'true';
+  return params;
+}
+
+// Share link of an AnyTLS, NaiveProxy, Juicity or Snell client; mirrors genRelayLink in
+// internal/sub/relay_links.go, which the share-link golden fixtures hold it to.
+export function genRelayLink(input: GenRelayLinkInput): string {
+  const {
+    inbound,
+    address,
+    port = inbound.port,
+    remark = '',
+    clientId = '',
+    clientPassword = '',
+    externalProxy = null,
+  } = input;
+  if (!clientPassword) return '';
+  if (externalProxy && !externalProxy.dest) return '';
+
+  const authority = `${formatUrlHost(externalProxy?.dest || address)}:${externalProxy?.port || port}`;
+  const settings = inbound.settings as Record<string, unknown>;
+  const stream = inbound.streamSettings;
+  const insecure = externalProxy?.allowInsecure ? '1' : '0';
+  const password = relayUserinfo(clientPassword);
+  const credentials = `${relayUserinfo(clientId)}:${password}`;
+
+  switch (inbound.protocol) {
+    case 'anytls':
+      return relayLinkWithParams(
+        `anytls://${password}@${authority}/`,
+        anytlsSecurityParams(stream, externalProxy),
+        remark,
+      );
+    case 'naive':
+      if (!clientId) return '';
+      return relayLinkWithParams(
+        `naive+https://${credentials}@${authority}/`,
+        relaySniParam(stream, externalProxy),
+        remark,
+      );
+    case 'juicity': {
+      if (!clientId) return '';
+      const congestion = settings.congestionControl;
+      return relayLinkWithParams(
+        `juicity://${credentials}@${authority}`,
+        {
+          ...relaySniParam(stream, externalProxy),
+          congestion_control: typeof congestion === 'string' && congestion ? congestion : 'bbr',
+          allow_insecure: insecure,
+        },
+        remark,
+      );
+    }
+    case 'snell':
+      return relayLinkWithParams(`snell://${password}@${authority}`, snellParams(settings), remark);
+    default:
+      return '';
+  }
+}
+
 export interface GenMasqueLinkInput {
   inbound: Inbound;
   address: string;
@@ -1581,6 +1728,11 @@ export function getInboundClients(inbound: Inbound): ClientShape[] | null {
       return (inbound.settings.clients ?? []) as ClientShape[];
     case 'tuic':
       return (inbound.settings.clients ?? []) as ClientShape[];
+    case 'anytls':
+    case 'naive':
+    case 'juicity':
+    case 'snell':
+      return (inbound.settings.clients ?? []) as ClientShape[];
     case 'masque':
       return (inbound.settings.clients ?? []) as ClientShape[];
     case 'shadowsocks':
@@ -1684,6 +1836,19 @@ export function genLink(input: GenLinkInput): string {
         port,
         remark,
         clientUuid: client.uuid ?? client.id ?? '',
+        clientPassword: client.password ?? '',
+        externalProxy,
+      });
+    case 'anytls':
+    case 'naive':
+    case 'juicity':
+    case 'snell':
+      return genRelayLink({
+        inbound,
+        address,
+        port,
+        remark,
+        clientId: client.uuid ?? client.id ?? '',
         clientPassword: client.password ?? '',
         externalProxy,
       });

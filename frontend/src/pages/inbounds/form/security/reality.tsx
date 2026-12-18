@@ -51,6 +51,7 @@ interface RealityFormProps {
   messageApi?: MessageInstance;
   onWatchDraftChange?: (entry: RealityWatchEntry) => void;
   onWatchSwitched?: (target: string, serverNames: string[]) => void;
+  masterKeyLogSupported?: boolean;
 }
 
 export default function RealityForm({
@@ -71,12 +72,14 @@ export default function RealityForm({
   messageApi,
   onWatchDraftChange,
   onWatchSwitched,
+  masterKeyLogSupported = true,
 }: RealityFormProps) {
   const { t } = useTranslation();
   const uid = useId();
   const { getFieldState, trigger } = useFormContext();
   const [scannerOpen, setScannerOpen] = useState(false);
   const mldsa65Seed = useWatch({ name: 'streamSettings.realitySettings.mldsa65Seed' });
+  const masterKeyLog = useWatch({ name: 'streamSettings.realitySettings.masterKeyLog' });
   const mldsa65Verify = useWatch({
     name: 'streamSettings.realitySettings.settings.mldsa65Verify',
   });
@@ -357,13 +360,16 @@ export default function RealityForm({
           </Button>
         </Space>
       </Form.Item>
-      <FormField
-        name={['streamSettings', 'realitySettings', 'masterKeyLog']}
-        label={t('pages.inbounds.form.masterKeyLog')}
-        tooltip={t('pages.inbounds.form.masterKeyLogTip')}
-      >
-        <Input placeholder="/path/to/sslkeylog.txt" />
-      </FormField>
+      {/* Still shown on an inbound that cannot use it while a stored path must be cleared. */}
+      {(masterKeyLogSupported || !!masterKeyLog) && (
+        <FormField
+          name={['streamSettings', 'realitySettings', 'masterKeyLog']}
+          label={t('pages.inbounds.form.masterKeyLog')}
+          tooltip={t('pages.inbounds.form.masterKeyLogTip')}
+        >
+          <Input placeholder="/path/to/sslkeylog.txt" />
+        </FormField>
+      )}
       <Collapse
         style={{ marginBottom: 14 }}
         items={[

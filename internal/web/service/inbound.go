@@ -581,6 +581,20 @@ func inboundStreamHints(protocol string, streamSettings string, settings string)
 		return "udp", ""
 	}
 	var netHint, secHint string
+	// Native relay listeners pick their own transport; streamSettings only carries their security.
+	switch model.Protocol(p) {
+	case model.TUIC, model.Juicity:
+		netHint = "udp"
+	case model.AnyTLS, model.Naive, model.Snell:
+		netHint = "tcp"
+	}
+	if netHint != "" {
+		var raw struct {
+			Security string `json:"security"`
+		}
+		_ = json.Unmarshal([]byte(streamSettings), &raw)
+		return netHint, raw.Security
+	}
 	if strings.TrimSpace(streamSettings) != "" {
 		var raw struct {
 			Network  string `json:"network"`
@@ -833,6 +847,11 @@ func (s *InboundService) normalizeStreamSettings(inbound *model.Inbound) {
 		model.WireGuard:   true,
 		model.Tunnel:      true,
 		model.MASQUE:      true,
+		// Native relay listeners read their TLS or REALITY material from here.
+		model.AnyTLS:  true,
+		model.Naive:   true,
+		model.Juicity: true,
+		model.Snell:   true,
 	}
 
 	if !protocolsWithStream[inbound.Protocol] {
@@ -1632,6 +1651,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err := normalizeTuicSettings(inbound); err != nil {
 		return inbound, false, wirecodec.WithInboundConfigRejection(err, wirecodec.InboundValidationFailed)
 	}
+	if err := validateRelayProtocolSettings(inbound); err != nil {
+		return inbound, false, wirecodec.WithInboundConfigRejection(err, wirecodec.InboundValidationFailed)
+	}
 	legacyShareAddr := legacyMtprotoShareAddr(inbound)
 	inbound.TrafficResetDay = normalizeTrafficResetDay(inbound.TrafficResetDay)
 	// Normalize streamSettings based on protocol
@@ -1824,7 +1846,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 				return aErr
 			}
 		}
-		if inbound.NodeID == nil && inbound.Protocol == model.TUIC {
+		if inbound.NodeID == nil && inbound.Protocol.IsNativeRelay() {
 			if self := tuicSocksSelfConflict(inbound, inbound.Id); self != "" {
 				return common.NewError(self)
 			}
@@ -1899,7 +1921,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 					payload, bErr := s.buildInboundForLocalRuntime(tx, inbound)
 					if bErr != nil {
 						logger.Debug("Unable to prepare runtime inbound config:", bErr)
-						if inbound.Protocol != model.MTProto && inbound.Protocol != model.TUIC {
+						if inbound.Protocol != model.MTProto && !inbound.Protocol.IsNativeRelay() {
 							needRestart = true
 						}
 					} else {
@@ -1908,7 +1930,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 								logger.Debug("New inbound added on", rt.Name(), ":", inbound.Tag)
 							} else {
 								logger.Debug("Unable to add inbound on", rt.Name(), ":", err1)
-								if inbound.Protocol != model.MTProto && inbound.Protocol != model.TUIC {
+								if inbound.Protocol != model.MTProto && !inbound.Protocol.IsNativeRelay() {
 									needRestart = true
 								}
 							}
@@ -2258,6 +2280,12 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		if err := validateInboundTLSCertificates(stream, inbound.NodeID == nil); err != nil {
 			return false, err
 		}
+		// A disabled relay draft may be incomplete; enabling it must meet the save-time bar.
+		activated := *inbound
+		activated.Enable = true
+		if err := validateRelayProtocolSettings(&activated); err != nil {
+			return false, err
+		}
 	}
 
 	db := database.GetDB()
@@ -2358,7 +2386,8 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 	}
 	if err := rt.AddInbound(context.Background(), runtimeInbound); err != nil {
 		logger.Debug("SetInboundEnable: AddInbound on", rt.Name(), "failed:", err)
-		needRestart = true
+		// A relay listener that failed to start is retried by its job; restarting Xray cannot help it.
+		needRestart = needRestart || !inbound.Protocol.IsNativeRelay()
 	}
 	return needRestart, nil
 }
@@ -2373,7 +2402,7 @@ func validateUpdatedInboundClients(protocol model.Protocol, clients, existing []
 	}
 	for _, client := range clients {
 		switch protocol {
-		case model.Hysteria, model.MASQUE, model.TUIC:
+		case model.Hysteria, model.MASQUE, model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 			if err := validateClientProtocolCredentials(protocol, client); err != nil {
 				return err
 			}
@@ -2436,6 +2465,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		return nil, false, err
 	}
 	if err := normalizeTuicSettings(inbound); err != nil {
+		return inbound, false, wirecodec.WithInboundConfigRejection(err, wirecodec.InboundValidationFailed)
+	}
+	if err := validateRelayProtocolSettings(inbound); err != nil {
 		return inbound, false, wirecodec.WithInboundConfigRejection(err, wirecodec.InboundValidationFailed)
 	}
 	if err := s.normalizeAmneziaWGSettings(inbound, oldInbound); err != nil {
@@ -2662,6 +2694,10 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 					}
 				}
 				newProtocolIsSidecar := servedOutsideXray(oldInbound.Protocol)
+				// Without a runtime payload only a restart brings up the new Xray inbound.
+				if !pushable && !newProtocolIsSidecar {
+					needRestart = true
+				}
 				if pushable {
 					postCommitApply = func() {
 						if err2 := rt.UpdateInbound(context.Background(), &oldSnapshot, payload); err2 == nil {
@@ -2894,7 +2930,7 @@ func inboundSettingsWithoutClientsEqual(a, b string) bool {
 // servedOutsideXray: these protocols run under their own manager, whose update
 // reconfigures in place where a Del+Add would drop every live session.
 func servedOutsideXray(protocol model.Protocol) bool {
-	return protocol == model.MTProto || protocol == model.TUIC || protocol == model.AmneziaWG
+	return protocol == model.MTProto || protocol.IsNativeRelay() || protocol == model.AmneziaWG
 }
 
 // applyInboundUserOps handles client-only changes in place, or returns false
@@ -3022,7 +3058,7 @@ func (s *InboundService) stripDisabledClients(tx *gorm.DB, inbound *model.Inboun
 	}
 
 	trafficIDs := make(map[string]int)
-	if inbound.Protocol == model.TUIC {
+	if inbound.Protocol.IsNativeRelay() {
 		for _, batch := range chunkStrings(emails, sqlInChunk) {
 			var rows []xray.ClientTraffic
 			if err := tx.Select("id", "email").Where("email IN ?", batch).Find(&rows).Error; err != nil {
@@ -3046,7 +3082,7 @@ func (s *InboundService) stripDisabledClients(tx *gorm.DB, inbound *model.Inboun
 		if manualEnable, ok := c["enable"].(bool); ok && !manualEnable {
 			continue
 		}
-		if inbound.Protocol == model.TUIC {
+		if inbound.Protocol.IsNativeRelay() {
 			delete(c, "traffic_id")
 			if id := trafficIDs[email]; id > 0 {
 				c["traffic_id"] = id

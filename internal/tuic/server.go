@@ -282,6 +282,8 @@ func (s *Server) UpdateUsers(clients []TuicClientSettings) {
 	}
 }
 
+func (s *Server) HasClient(email string) bool { return s.users.hasClient(email) }
+
 // GetActiveEmails returns emails that were active within the specified time window.
 func (s *Server) GetActiveEmails(window time.Duration) []string {
 	now := time.Now()

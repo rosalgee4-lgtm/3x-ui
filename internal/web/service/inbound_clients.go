@@ -262,7 +262,7 @@ func (s *InboundService) buildTargetClientFromSource(source model.Client, target
 		target.Auth = s.generateRandomCredential(targetProtocol)
 	case model.MTProto:
 		target.Secret = model.GenerateFakeTLSSecret(mtprotoDomainFromSettings(targetInbound.Settings))
-	case model.TUIC:
+	case model.TUIC, model.AnyTLS, model.Naive, model.Juicity, model.Snell:
 		target.ID = uuid.NewString()
 		target.Password = s.generateRandomCredential(targetProtocol)
 	default:

@@ -435,6 +435,10 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 		workingStream := cloneStreamForExternalProxy(stream)
 
 		forceTls, _ := extPrxy["forceTls"].(string)
+		// A native relay serves one security layer; its raw links ignore forceTls, so Clash does too.
+		if inbound.Protocol.IsNativeRelay() {
+			forceTls = "same"
+		}
 		switch forceTls {
 		case "tls":
 			if workingStream["security"] != "tls" {
@@ -488,6 +492,9 @@ func (s *SubClashService) buildProxy(subReq *SubService, inbound *model.Inbound,
 	}
 	if inbound.Protocol == model.AmneziaWG {
 		return s.buildAmneziaWGProxy(subReq, inbound, client, ep)
+	}
+	if inbound.Protocol.IsNativeRelay() {
+		return s.buildRelayProxy(subReq, inbound, client, stream, ep)
 	}
 
 	network, _ := stream["network"].(string)

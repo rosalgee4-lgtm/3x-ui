@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   canEnableTls,
   canEnableReality,
+  canEnableSniffing,
   canEnableTlsFlow,
   canEnableStream,
   canEnableVisionSeed,
   isSS2022,
+  nativeRelaySecurities,
   supportsTcpTlsCertProbe,
 } from '@/lib/xray/protocol-capabilities';
 
@@ -98,6 +100,38 @@ describe('Shadowsocks REALITY capability', () => {
     expect(canEnableReality({ protocol: 'shadowsocks', settings: { network: 'tcp,udp' } })).toBe(
       false,
     );
+  });
+});
+
+// Parity with relayTransportSecurity in internal/web/service/relay_protocol_settings.go:
+// the backend refuses any other security, and the first entry seeds a new inbound.
+describe('native relay protocol capabilities', () => {
+  it.each([
+    ['anytls', ['tls', 'reality'], true, true],
+    ['naive', ['tls'], true, false],
+    ['juicity', ['tls'], true, false],
+    ['snell', ['none'], false, false],
+  ])('%s runs over %j', (protocol, securities, tls, reality) => {
+    const values = { protocol, streamSettings: { network: 'tcp', security: securities[0] } };
+    expect(nativeRelaySecurities(protocol)).toEqual(securities);
+    expect(canEnableTls(values)).toBe(tls);
+    expect(canEnableReality(values)).toBe(reality);
+    expect(canEnableSniffing(values)).toBe(false);
+    expect(canEnableStream(values)).toBe(false);
+    expect(canEnableTlsFlow(values)).toBe(false);
+  });
+
+  it('leaves Xray-served protocols outside the relay family', () => {
+    expect(nativeRelaySecurities('vless')).toBeUndefined();
+    expect(nativeRelaySecurities('tuic')).toBeUndefined();
+    expect(canEnableSniffing({ protocol: 'vless' })).toBe(true);
+  });
+
+  it('probes a certificate over TCP for AnyTLS and NaiveProxy but not for QUIC Juicity', () => {
+    expect(supportsTcpTlsCertProbe('anytls', 'tcp')).toBe(true);
+    expect(supportsTcpTlsCertProbe('naive', 'tcp')).toBe(true);
+    expect(supportsTcpTlsCertProbe('juicity', 'tcp', ['h3'])).toBe(false);
+    expect(supportsTcpTlsCertProbe('snell', 'tcp')).toBe(false);
   });
 });
 

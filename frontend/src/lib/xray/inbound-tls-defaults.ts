@@ -1,3 +1,4 @@
+import { nativeRelaySecurities } from '@/lib/xray/protocol-capabilities';
 import { TlsStreamSettingsSchema } from '@/schemas/protocols/security/tls';
 
 function defaultCertificate(): Record<string, unknown> {
@@ -48,4 +49,22 @@ export function createHysteriaTlsSettingsWithDefaultCert(): Record<string, unkno
   tls.settings = settings;
 
   return tls;
+}
+
+// Juicity is QUIC, so it takes the h3 ALPN and no uTLS fingerprint, as Hysteria does.
+export function createInboundTlsSettingsWithDefaultCert(
+  protocol: string,
+  network?: string,
+): Record<string, unknown> {
+  return protocol === 'juicity'
+    ? createHysteriaTlsSettingsWithDefaultCert()
+    : createTlsSettingsWithDefaultCert(network);
+}
+
+// A new native relay inbound starts on its protocol's first allowed security.
+export function createNativeRelayStreamSettings(protocol: string): Record<string, unknown> {
+  const security = nativeRelaySecurities(protocol)?.[0] ?? 'none';
+  const stream: Record<string, unknown> = { network: 'tcp', security, tcpSettings: {} };
+  if (security === 'tls') stream.tlsSettings = createInboundTlsSettingsWithDefaultCert(protocol);
+  return stream;
 }
