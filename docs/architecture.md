@@ -55,12 +55,12 @@ Xray，因此路由、出站和按客户端的流量统计都与其他入站一�
 
 服务器与进程，全部由 `main.go` 启动：
 
-| 服务器 / 进程 | 包 | 用途 | 默认端口 |
-| --- | --- | --- | --- |
-| **面板** | `internal/web` | 管理用 REST/WS API + 提供嵌入的 SPA | 2053 |
-| **订阅** | `internal/sub` | 向客户端下发配置的公开端点（raw / JSON / Clash） | `subPort` 设置 |
-| **Xray-core** | 由 `internal/xray` 监管 | 真正的代理引擎；是子进程，不是 Go 代码 | `inbounds[].port` |
-| **mtg-multi** | 由 `internal/mtproto` 监管 | 为 MTProto 入站服务的 MTProto 代理子进程（多密钥） | 每个入站各自的端口 |
+| 服务器 / 进程      | 包                                                                                                         | 用途                                                                                   | 默认端口           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| **面板**           | `internal/web`                                                                                             | 管理用 REST/WS API + 提供嵌入的 SPA                                                    | 2053               |
+| **订阅**           | `internal/sub`                                                                                             | 向客户端下发配置的公开端点（raw / JSON / Clash）                                       | `subPort` 设置     |
+| **Xray-core**      | 由 `internal/xray` 监管                                                                                    | 真正的代理引擎；是子进程，不是 Go 代码                                                 | `inbounds[].port`  |
+| **mtg-multi**      | 由 `internal/mtproto` 监管                                                                                 | 为 MTProto 入站服务的 MTProto 代理子进程（多密钥）                                     | 每个入站各自的端口 |
 | **原生中继监听器** | 由 `internal/tuic` 监管（驱动：`internal/anytls`、`internal/naive`、`internal/juicity`、`internal/snell`） | 面板进程内提供的 TUIC、AnyTLS、NaiveProxy、Juicity、Snell 入站，经回环 SOCKS 转入 Xray | 每个入站各自的端口 |
 
 解释了大部分复杂度的两个关键概念：
@@ -387,12 +387,12 @@ Clash YAML 或 JSON，Host 行可按入站覆盖地址/SNI/路径。AnyTLS、Nai
 
 Bearer 令牌应使用与调用方职责相匹配的最窄作用域：
 
-| 作用域 | 访问权限 |
-| --- | --- |
-| `monitor` | 只读的状态、版本和指标端点。 |
-| `node-sync` | 节点配置、入站/客户端同步、流量和 Xray。 |
+| 作用域       | 访问权限                                                            |
+| ------------ | ------------------------------------------------------------------- |
+| `monitor`    | 只读的状态、版本和指标端点。                                        |
+| `node-sync`  | 节点配置、入站/客户端同步、流量和 Xray。                            |
 | `node-admin` | `node-sync` 的全部权限，外加 `POST /panel/api/server/updatePanel`。 |
-| `admin` | 所有面板 API 端点；用于完全受信任的自动化。 |
+| `admin`      | 所有面板 API 端点；用于完全受信任的自动化。                         |
 
 在应用入站规则时，`node-admin` 仍被视为节点同步身份。这样既保留了节点专属的校验路径，又把软件
 更新权限与普通的 `node-sync` 凭据分开。在 mTLS 连接上，只有有效的 `node-admin` bearer 才会提升
@@ -468,30 +468,30 @@ tuic 管理器收集（崩溃恢复用的流量日志见 `job/tuic_journal.go`�
 
 全部在 `web.go` → `startTask()` 中注册。每个任务都是 `internal/web/job/` 中带 `Run()` 方法的结构体：
 
-| 调度 | 任务 | 用途 / 条件 |
-| --- | --- | --- |
-| `@every 1s` | `check_xray_running_job` | Xray 挂掉时重启（连续 2 次检测为宕机） |
-| `@every 30s` | （`startTask` 中的内联函数） | 防抖的 Xray 重启 —— 消费“需要重启”标志（§5.1） |
-| `@every 5s` | `xray_traffic_job` | 从 Xray 拉取流量统计（启动延迟 5 秒） |
-| `@every 5s` | `node_heartbeat_job` | 探测子节点（在线/离线） |
-| `@every 5s` | `node_traffic_sync_job` | 拉取并合并节点流量；推送协调 |
-| `@every 10s` | `check_client_ip_job` | 记录客户端 IP（30 分钟窗口）并执行按客户端 IP 限制 |
-| `@every 10s` | `mtproto_job` | 根据已启用的 MTProto 入站协调 `mtg` 子进程 |
-| `@every 10s` | `amneziawg_job` | 根据已启用的本地入站协调内置 AmneziaWG 接口 |
-| `@every 10s` | `tuic_job` | 根据已启用的本地原生中继入站（TUIC、AnyTLS、NaiveProxy、Juicity、Snell）协调监听器，收集按客户端流量和在线状态 |
-| `@every 5m` | `outbound_subscription_job` | 刷新出站提供商配置 |
-| `@every 5m` | `reap_sync_orphans_job` | 修复旧版激活到期时间，然后清理同步孤儿和无主历史记录 |
-| `@every 10m` | `clear_logs_job`（`PruneXrayLogsJob`） | 当 Xray access/error 日志任一超过 64 MiB 时截断 |
-| `@hourly` | `warp_ip_job`、`periodic_traffic_reset_job("hourly")` | WARP IP 轮换；流量重置 |
-| `@daily` | `clear_logs_job`、`periodic_traffic_reset_job("daily")`、`periodic_traffic_reset_job("monthly")` | IP 限制日志和 Xray access/error 日志清理；每日重置以及到期的每月重置 |
-| `@weekly` | `periodic_traffic_reset_job("weekly")` | 每周流量重置 |
-| 默认 `@every 1m` | `ldap_sync_job` | 仅在启用 LDAP 时；调度可配置 |
-| 默认 `@daily` | `stats_notify_job` | 仅在启用 TG 机器人时；调度可配置 |
-| 默认 `@daily` | `discord_notify_job` | 仅在启用 Discord 机器人时；调度可配置 |
-| `@every 2m` | `check_hash_storage` | 仅在启用 TG 机器人时；让机器人回调哈希过期 |
-| `@every 1m` | `check_cpu_usage` | 仅在配置了 CPU 告警（TG、Discord 或邮件）时；发布 `cpu.high` |
-| `@every 1m` | `check_memory_usage` | 仅在配置了内存告警（TG、Discord 或邮件）时；发布 `memory.high` |
-| 可配置 | `free_os_memory` | 仅当 `sys.MemoryReleaseIntervalMinutes() > 0` 时；把堆内存归还给操作系统 |
+| 调度             | 任务                                                                                             | 用途 / 条件                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `@every 1s`      | `check_xray_running_job`                                                                         | Xray 挂掉时重启（连续 2 次检测为宕机）                                                                         |
+| `@every 30s`     | （`startTask` 中的内联函数）                                                                     | 防抖的 Xray 重启 —— 消费“需要重启”标志（§5.1）                                                                 |
+| `@every 5s`      | `xray_traffic_job`                                                                               | 从 Xray 拉取流量统计（启动延迟 5 秒）                                                                          |
+| `@every 5s`      | `node_heartbeat_job`                                                                             | 探测子节点（在线/离线）                                                                                        |
+| `@every 5s`      | `node_traffic_sync_job`                                                                          | 拉取并合并节点流量；推送协调                                                                                   |
+| `@every 10s`     | `check_client_ip_job`                                                                            | 记录客户端 IP（30 分钟窗口）并执行按客户端 IP 限制                                                             |
+| `@every 10s`     | `mtproto_job`                                                                                    | 根据已启用的 MTProto 入站协调 `mtg` 子进程                                                                     |
+| `@every 10s`     | `amneziawg_job`                                                                                  | 根据已启用的本地入站协调内置 AmneziaWG 接口                                                                    |
+| `@every 10s`     | `tuic_job`                                                                                       | 根据已启用的本地原生中继入站（TUIC、AnyTLS、NaiveProxy、Juicity、Snell）协调监听器，收集按客户端流量和在线状态 |
+| `@every 5m`      | `outbound_subscription_job`                                                                      | 刷新出站提供商配置                                                                                             |
+| `@every 5m`      | `reap_sync_orphans_job`                                                                          | 修复旧版激活到期时间，然后清理同步孤儿和无主历史记录                                                           |
+| `@every 10m`     | `clear_logs_job`（`PruneXrayLogsJob`）                                                           | 当 Xray access/error 日志任一超过 64 MiB 时截断                                                                |
+| `@hourly`        | `warp_ip_job`、`periodic_traffic_reset_job("hourly")`                                            | WARP IP 轮换；流量重置                                                                                         |
+| `@daily`         | `clear_logs_job`、`periodic_traffic_reset_job("daily")`、`periodic_traffic_reset_job("monthly")` | IP 限制日志和 Xray access/error 日志清理；每日重置以及到期的每月重置                                           |
+| `@weekly`        | `periodic_traffic_reset_job("weekly")`                                                           | 每周流量重置                                                                                                   |
+| 默认 `@every 1m` | `ldap_sync_job`                                                                                  | 仅在启用 LDAP 时；调度可配置                                                                                   |
+| 默认 `@daily`    | `stats_notify_job`                                                                               | 仅在启用 TG 机器人时；调度可配置                                                                               |
+| 默认 `@daily`    | `discord_notify_job`                                                                             | 仅在启用 Discord 机器人时；调度可配置                                                                          |
+| `@every 2m`      | `check_hash_storage`                                                                             | 仅在启用 TG 机器人时；让机器人回调哈希过期                                                                     |
+| `@every 1m`      | `check_cpu_usage`                                                                                | 仅在配置了 CPU 告警（TG、Discord 或邮件）时；发布 `cpu.high`                                                   |
+| `@every 1m`      | `check_memory_usage`                                                                             | 仅在配置了内存告警（TG、Discord 或邮件）时；发布 `memory.high`                                                 |
+| 可配置           | `free_os_memory`                                                                                 | 仅当 `sys.MemoryReleaseIntervalMinutes() > 0` 时；把堆内存归还给操作系统                                       |
 
 要修改某件事 _何时_ 运行，编辑 `startTask()`；要修改它 _做什么_，编辑对应的任务文件。
 
@@ -552,76 +552,76 @@ NodeHealthData、LoginEventData、SystemMetricData）。生产者包括 CPU/内�
 GORM 模型位于 `internal/database/model/`（主文件 `model.go` + 同级文件）；全部在
 `internal/database/db.go` 中注册给 AutoMigrate。
 
-| 模型 | 表的角色 | 重要字段 |
-| --- | --- | --- |
-| `User` | 管理员登录 | bcrypt 密码、`LoginEpoch`（使会话失效） |
-| `Inbound` | 一个 Xray 入站 | `Tag`（唯一）、`Port`、`Protocol`（含原生中继 `tuic`/`anytls`/`naive`/`juicity`/`snell`，见 `Protocol.IsNativeRelay()`）、`Settings`/`StreamSettings`/`Sniffing`（JSON）、`Enable`、`TrafficReset`、`NodeID`、**`OriginNodeGuid`**、`ClientStats`（关联） |
-| `Client` | 内存中的客户端视图 | UUID/email/flow/限制（从入站 JSON 解析；不持久化） |
-| `ClientRecord` | 持久化的客户端（`clients`） | `Email`（唯一）、`SubID`、`UUID`、`Password`（TUIC 与原生中继协议的客户端密码；AnyTLS/Snell 以它识别客户端，同一入站内不可重复）、`TotalGB`、`ExpiryTime`、`LimitIP`（对原生中继协议不生效）、`Group`、`Reset` |
-| `ClientGroup` / `ClientInbound` | 分组 + 客户端↔入站关联表 | 多对多关联、`FlowOverride` |
-| `ClientExternalLink` | 挂在客户端上的额外链接 | `Kind`、`Value`、`Remark`、`SortIndex` |
-| `Host` | 订阅 Host 覆盖（按入站） | `Address`、`Port`、`Sni`、`Path`、`Security`、`Fingerprint`、`SortOrder`、可见性/排除标志 |
-| `Node` | 受管理的子面板 | `Guid`、`Address`、`Status`、`TlsVerifyMode`、`PinnedCertSha256`、`ConfigDirty`、版本/心跳/指标字段 |
-| `NodeClientTraffic` | 按节点的客户端流量基线 | 跨节点合并（防止重复计数） |
-| `NodePendingReset` | 节点尚未确认的客户端重置 | `NodeId`、`Email`、`QueuedAt`；由节点同步重放，送达前冻结该客户端在该节点上的判定 |
-| `NodeClientIp` | 按节点的客户端 IP 归属 | `NodeGuid`、`Email`、`Ips` |
-| `ClientGlobalTraffic` | 跨主控端的用量总计 | `MasterGuid`、`Email`、`Up`、`Down` |
-| `xray.ClientTraffic` | 按客户端的计数器（`client_traffics`） | `Email`、`Up`、`Down`、`Total`、`ExpiryTime`、`LastOnline` |
-| `InboundClientIps` | 每个客户端 email 的 IP 集合 | 驱动 IP 限制的执行 |
-| `OutboundTraffics` | 出站计数器 | 按出站 tag |
-| `OutboundSubscription` | 外部提供商订阅 | Warp/Nord 类 |
-| `Setting` | 键/值形式的面板设置 | 所有可配置项 |
-| `ApiToken` | REST API 令牌 | SHA-256 哈希（明文只显示一次） |
-| `InboundFallback` | 共享端口上的回落路由 | SNI/ALPN/路径 → 目标 |
-| `HistoryOfSeeders` | Seeder 记账 | 防止一次性迁移被重复执行 |
+| 模型                            | 表的角色                              | 重要字段                                                                                                                                                                                                                                                  |
+| ------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `User`                          | 管理员登录                            | bcrypt 密码、`LoginEpoch`（使会话失效）                                                                                                                                                                                                                   |
+| `Inbound`                       | 一个 Xray 入站                        | `Tag`（唯一）、`Port`、`Protocol`（含原生中继 `tuic`/`anytls`/`naive`/`juicity`/`snell`，见 `Protocol.IsNativeRelay()`）、`Settings`/`StreamSettings`/`Sniffing`（JSON）、`Enable`、`TrafficReset`、`NodeID`、**`OriginNodeGuid`**、`ClientStats`（关联） |
+| `Client`                        | 内存中的客户端视图                    | UUID/email/flow/限制（从入站 JSON 解析；不持久化）                                                                                                                                                                                                        |
+| `ClientRecord`                  | 持久化的客户端（`clients`）           | `Email`（唯一）、`SubID`、`UUID`、`Password`（TUIC 与原生中继协议的客户端密码；AnyTLS/Snell 以它识别客户端，同一入站内不可重复）、`TotalGB`、`ExpiryTime`、`LimitIP`（对原生中继协议不生效）、`Group`、`Reset`                                            |
+| `ClientGroup` / `ClientInbound` | 分组 + 客户端↔入站关联表              | 多对多关联、`FlowOverride`                                                                                                                                                                                                                                |
+| `ClientExternalLink`            | 挂在客户端上的额外链接                | `Kind`、`Value`、`Remark`、`SortIndex`                                                                                                                                                                                                                    |
+| `Host`                          | 订阅 Host 覆盖（按入站）              | `Address`、`Port`、`Sni`、`Path`、`Security`、`Fingerprint`、`SortOrder`、可见性/排除标志                                                                                                                                                                 |
+| `Node`                          | 受管理的子面板                        | `Guid`、`Address`、`Status`、`TlsVerifyMode`、`PinnedCertSha256`、`ConfigDirty`、版本/心跳/指标字段                                                                                                                                                       |
+| `NodeClientTraffic`             | 按节点的客户端流量基线                | 跨节点合并（防止重复计数）                                                                                                                                                                                                                                |
+| `NodePendingReset`              | 节点尚未确认的客户端重置              | `NodeId`、`Email`、`QueuedAt`；由节点同步重放，送达前冻结该客户端在该节点上的判定                                                                                                                                                                         |
+| `NodeClientIp`                  | 按节点的客户端 IP 归属                | `NodeGuid`、`Email`、`Ips`                                                                                                                                                                                                                                |
+| `ClientGlobalTraffic`           | 跨主控端的用量总计                    | `MasterGuid`、`Email`、`Up`、`Down`                                                                                                                                                                                                                       |
+| `xray.ClientTraffic`            | 按客户端的计数器（`client_traffics`） | `Email`、`Up`、`Down`、`Total`、`ExpiryTime`、`LastOnline`                                                                                                                                                                                                |
+| `InboundClientIps`              | 每个客户端 email 的 IP 集合           | 驱动 IP 限制的执行                                                                                                                                                                                                                                        |
+| `OutboundTraffics`              | 出站计数器                            | 按出站 tag                                                                                                                                                                                                                                                |
+| `OutboundSubscription`          | 外部提供商订阅                        | Warp/Nord 类                                                                                                                                                                                                                                              |
+| `Setting`                       | 键/值形式的面板设置                   | 所有可配置项                                                                                                                                                                                                                                              |
+| `ApiToken`                      | REST API 令牌                         | SHA-256 哈希（明文只显示一次）                                                                                                                                                                                                                            |
+| `InboundFallback`               | 共享端口上的回落路由                  | SNI/ALPN/路径 → 目标                                                                                                                                                                                                                                      |
+| `HistoryOfSeeders`              | Seeder 记账                           | 防止一次性迁移被重复执行                                                                                                                                                                                                                                  |
 
 ---
 
 ## 7. 症状 → 文件索引（Symptom → File index，排查问题从这里开始）
 
-| 症状 / 任务 | 首要文件 | 然后检查 |
-| --- | --- | --- |
-| 新增/修改 **API 端点** | `controller/<resource>.go`（路由注册在每个文件顶部） | 对应的 `service/*.go`、`frontend/src/pages/api-docs/endpoints.ts` |
-| **入站** 创建/更新/删除行为 | `service/inbound.go`、`service/inbound_clients.go` | `runtime/*`、`service/xray.go` |
-| **客户端** CRUD / 限制 / 到期 | `service/client_crud.go`、`service/client_inbound_apply.go` | 模型 `ClientRecord`、`service/inbound_traffic.go` |
-| **批量** 客户端操作慢/出错 | `service/client_bulk.go` | `service/client_paging.go` |
-| Xray **不应用** 配置变更 | `service/xray.go`（`RestartXray`、`tryHotApply`） | `xray/hot_diff.go`、`xray/process.go` |
-| Xray **在不该重启时重启**（断开连接） | `xray/hot_diff.go`（差异未被归类为可热应用） | `service/xray.go` |
-| **流量** 计数错误 / 重置行为 | `service/inbound_traffic.go`、`job/xray_traffic_job.go` | `service/traffic_writer.go`、`job/periodic_traffic_reset_job.go` |
-| **节点** 操作未传播 | `runtime/remote.go`、`runtime/manager.go` | `service/inbound_node.go` |
-| **多跳 / 跨节点归属**（流量或在线客户端算到了错误的面板） | `service/inbound_node.go`（GUID 合并、`synthNodeGuid`、`effectiveNodeGuid`） | `service/node.go`、模型 `OriginNodeGuid`/`Node.Guid` |
-| 节点卡在 **离线 / 状态陈旧** | `job/node_heartbeat_job.go`、`service/node.go`（`Probe`、`UpdateHeartbeat`） | `runtime/tls_client.go`（TLS 校验） |
-| 节点 **TLS / mTLS** 认证失败 | `runtime/tls_client.go`、`service/node_mtls.go`、`service/setting_mtls.go` | `service/node.go`（`FetchCertFingerprint`） |
-| 离线节点的修改在重连后 **未协调** | `service/inbound_node.go`（`ReconcileNode`、脏标志） | `service/node.go`（`MarkNodeDirty`/`NodeSyncState`） |
-| **分享链接 / 二维码** 格式错误（按协议） | `service/client_link.go`、`util/link/outbound.go` | `frontend/src/lib/xray/`、`frontend/src/schemas/protocols/` |
-| **订阅** 输出错误（raw/JSON/Clash） | `internal/sub/service.go` | `sub/json_service.go`、`sub/clash_service.go`、订阅 golden 测试 |
-| 订阅 **Host 覆盖** 未生效 | `service/host.go`、`sub/host_sub.go` | 模型 `Host`、`frontend/src/pages/hosts/` |
-| **外部订阅** 导入/聚合 | `sub/external_subscription.go`、`sub/external_config.go` | `sub/clash_external.go` |
-| **设置** 保存不了 / 默认值 | `service/setting.go`、`controller/setting.go` | 模型 `Setting` |
-| **登录 / 2FA / 会话 / CSRF** | `controller/index.go`、`service/panel/user.go`、`middleware/` | `session/` |
-| **API 令牌** | `service/panel/api_token.go`、`controller/setting.go` | 模型 `ApiToken` |
-| 添加入站时 **端口冲突** | `service/port_conflict.go` | `controller/inbound.go` |
-| **回落**（共享 443、SNI 路由） | `service/fallback.go`、`controller/inbound.go` | 模型 `InboundFallback` |
-| **Geo 分类浏览器** 为空 / 打不开 | `xray/geodata/`（`Store`、`reader.go`）、`service/geodata.go` | `controller/xray_setting.go`（`/panel/api/xray/geodata/*`），资源目录 = `config.GetBinFolderPath()` |
-| 路由规则中的 **`geosite:`/`geoip:` token** 被报告为未知 | `xray/geodata/token.go`、`service/geodata.go`（`Validate`） | `frontend/src/lib/xray/geoTokens.ts`、`frontend/src/components/geodata/` |
-| **Telegram 机器人** 命令 | `service/tgbot/` | `job/stats_notify_job.go` |
-| **Discord 机器人** 命令与报告 | `service/discord/` | `job/discord_notify_job.go` |
-| **邮件通知** | `service/email/` | `internal/eventbus/`（消费者） |
-| **CPU / 内存告警** 不触发 | `job/check_cpu_usage.go`、`job/check_memory_usage.go` | `internal/eventbus/`、`service/setting.go` 中的通知设置 |
-| **隧道失效** 时 Xray 自动重启 | `internal/tunnelmonitor/` | `internal/config/` 中的 `XUI_TUNNEL_HEALTH_*` |
-| **WARP / Nord / PIA** 出站集成 | `service/integration/warp.go` / `nord.go` / `pia.go` | `internal/pia/`、`frontend/src/pages/xray/overrides/` |
-| **MTProto** 代理问题 | `internal/mtproto/manager.go`、`mtproto/process*.go` | `job/mtproto_job.go` |
-| **TUIC / 原生中继** 监听器未启动、客户端流量或在线状态不更新 | `internal/tuic/manager.go`、`service/inbound_tuic.go`、`job/tuic_job.go` | `internal/tuic/socks_bridge.go`、`internal/tuic/relay_gate.go`、`job/tuic_journal.go` |
-| **AnyTLS / NaiveProxy / Juicity / Snell** 入站问题（握手、认证、中继、保存被拒） | `internal/relaysrv/`、`internal/<protocol>/`（`anytls`/`naive`/`juicity`/`snell`） | `internal/tuic/driver.go`、`service/relay_protocol_settings.go`、`frontend/src/schemas/protocols/inbound/` |
-| **AnyTLS / NaiveProxy / Juicity / Snell** 分享链接或 Clash 条目错误 | `internal/sub/relay_links.go`、`internal/sub/relay_clash.go` | `internal/sub/service.go`（`genRelayLink` 分派）、`sub/clash_service.go`、`internal/sub/relay_links_test.go` |
-| 与真实客户端（mihomo / 参考 Juicity 客户端）**互通** 失败 | `tools/relayinterop/`、`tools/juicityinterop/` | `internal/anytls/interop_test.go`、`internal/snell/interop_test.go`、`internal/juicity/blackbox_test.go`（设置 `XUI_RELAY_INTEROP_CLIENT` / `XUI_JUICITY_INTEROP_CLIENT` 才会运行） |
-| **数据库迁移** / 新增列 | `internal/database/db.go`（AutoMigrate 列表）、`migrate_data.go` | `model/model.go` |
-| **定时任务调度** 变更 | `web.go` → `startTask()` | 具体的 `job/*.go` |
-| **CORS / 安全响应头 / HTTPS** | `middleware/`、`web.go`（`initRouter`、TLS 设置） | `config/`（环境变量） |
-| **环境变量 / 路径 / 数据库类型** | `internal/config/config.go` | `.env.example` |
-| **前端路由 / 页面** | `frontend/src/pages/<area>/`、`frontend/src/routes.tsx` | `frontend/src/api/queries/` |
-| **前端 ↔ 后端类型不匹配** | 重新生成：`cd frontend && npm run gen`（`tools/openapigen`） | `frontend/src/generated/` |
-| **系统状态 / CPU / 指标** | `service/server.go`、`service/xray_metrics.go`、`service/metric_history.go` | `controller/server.go`、gopsutil |
+| 症状 / 任务                                                                      | 首要文件                                                                           | 然后检查                                                                                                                                                                            |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 新增/修改 **API 端点**                                                           | `controller/<resource>.go`（路由注册在每个文件顶部）                               | 对应的 `service/*.go`、`frontend/src/pages/api-docs/endpoints.ts`                                                                                                                   |
+| **入站** 创建/更新/删除行为                                                      | `service/inbound.go`、`service/inbound_clients.go`                                 | `runtime/*`、`service/xray.go`                                                                                                                                                      |
+| **客户端** CRUD / 限制 / 到期                                                    | `service/client_crud.go`、`service/client_inbound_apply.go`                        | 模型 `ClientRecord`、`service/inbound_traffic.go`                                                                                                                                   |
+| **批量** 客户端操作慢/出错                                                       | `service/client_bulk.go`                                                           | `service/client_paging.go`                                                                                                                                                          |
+| Xray **不应用** 配置变更                                                         | `service/xray.go`（`RestartXray`、`tryHotApply`）                                  | `xray/hot_diff.go`、`xray/process.go`                                                                                                                                               |
+| Xray **在不该重启时重启**（断开连接）                                            | `xray/hot_diff.go`（差异未被归类为可热应用）                                       | `service/xray.go`                                                                                                                                                                   |
+| **流量** 计数错误 / 重置行为                                                     | `service/inbound_traffic.go`、`job/xray_traffic_job.go`                            | `service/traffic_writer.go`、`job/periodic_traffic_reset_job.go`                                                                                                                    |
+| **节点** 操作未传播                                                              | `runtime/remote.go`、`runtime/manager.go`                                          | `service/inbound_node.go`                                                                                                                                                           |
+| **多跳 / 跨节点归属**（流量或在线客户端算到了错误的面板）                        | `service/inbound_node.go`（GUID 合并、`synthNodeGuid`、`effectiveNodeGuid`）       | `service/node.go`、模型 `OriginNodeGuid`/`Node.Guid`                                                                                                                                |
+| 节点卡在 **离线 / 状态陈旧**                                                     | `job/node_heartbeat_job.go`、`service/node.go`（`Probe`、`UpdateHeartbeat`）       | `runtime/tls_client.go`（TLS 校验）                                                                                                                                                 |
+| 节点 **TLS / mTLS** 认证失败                                                     | `runtime/tls_client.go`、`service/node_mtls.go`、`service/setting_mtls.go`         | `service/node.go`（`FetchCertFingerprint`）                                                                                                                                         |
+| 离线节点的修改在重连后 **未协调**                                                | `service/inbound_node.go`（`ReconcileNode`、脏标志）                               | `service/node.go`（`MarkNodeDirty`/`NodeSyncState`）                                                                                                                                |
+| **分享链接 / 二维码** 格式错误（按协议）                                         | `service/client_link.go`、`util/link/outbound.go`                                  | `frontend/src/lib/xray/`、`frontend/src/schemas/protocols/`                                                                                                                         |
+| **订阅** 输出错误（raw/JSON/Clash）                                              | `internal/sub/service.go`                                                          | `sub/json_service.go`、`sub/clash_service.go`、订阅 golden 测试                                                                                                                     |
+| 订阅 **Host 覆盖** 未生效                                                        | `service/host.go`、`sub/host_sub.go`                                               | 模型 `Host`、`frontend/src/pages/hosts/`                                                                                                                                            |
+| **外部订阅** 导入/聚合                                                           | `sub/external_subscription.go`、`sub/external_config.go`                           | `sub/clash_external.go`                                                                                                                                                             |
+| **设置** 保存不了 / 默认值                                                       | `service/setting.go`、`controller/setting.go`                                      | 模型 `Setting`                                                                                                                                                                      |
+| **登录 / 2FA / 会话 / CSRF**                                                     | `controller/index.go`、`service/panel/user.go`、`middleware/`                      | `session/`                                                                                                                                                                          |
+| **API 令牌**                                                                     | `service/panel/api_token.go`、`controller/setting.go`                              | 模型 `ApiToken`                                                                                                                                                                     |
+| 添加入站时 **端口冲突**                                                          | `service/port_conflict.go`                                                         | `controller/inbound.go`                                                                                                                                                             |
+| **回落**（共享 443、SNI 路由）                                                   | `service/fallback.go`、`controller/inbound.go`                                     | 模型 `InboundFallback`                                                                                                                                                              |
+| **Geo 分类浏览器** 为空 / 打不开                                                 | `xray/geodata/`（`Store`、`reader.go`）、`service/geodata.go`                      | `controller/xray_setting.go`（`/panel/api/xray/geodata/*`），资源目录 = `config.GetBinFolderPath()`                                                                                 |
+| 路由规则中的 **`geosite:`/`geoip:` token** 被报告为未知                          | `xray/geodata/token.go`、`service/geodata.go`（`Validate`）                        | `frontend/src/lib/xray/geoTokens.ts`、`frontend/src/components/geodata/`                                                                                                            |
+| **Telegram 机器人** 命令                                                         | `service/tgbot/`                                                                   | `job/stats_notify_job.go`                                                                                                                                                           |
+| **Discord 机器人** 命令与报告                                                    | `service/discord/`                                                                 | `job/discord_notify_job.go`                                                                                                                                                         |
+| **邮件通知**                                                                     | `service/email/`                                                                   | `internal/eventbus/`（消费者）                                                                                                                                                      |
+| **CPU / 内存告警** 不触发                                                        | `job/check_cpu_usage.go`、`job/check_memory_usage.go`                              | `internal/eventbus/`、`service/setting.go` 中的通知设置                                                                                                                             |
+| **隧道失效** 时 Xray 自动重启                                                    | `internal/tunnelmonitor/`                                                          | `internal/config/` 中的 `XUI_TUNNEL_HEALTH_*`                                                                                                                                       |
+| **WARP / Nord / PIA** 出站集成                                                   | `service/integration/warp.go` / `nord.go` / `pia.go`                               | `internal/pia/`、`frontend/src/pages/xray/overrides/`                                                                                                                               |
+| **MTProto** 代理问题                                                             | `internal/mtproto/manager.go`、`mtproto/process*.go`                               | `job/mtproto_job.go`                                                                                                                                                                |
+| **TUIC / 原生中继** 监听器未启动、客户端流量或在线状态不更新                     | `internal/tuic/manager.go`、`service/inbound_tuic.go`、`job/tuic_job.go`           | `internal/tuic/socks_bridge.go`、`internal/tuic/relay_gate.go`、`job/tuic_journal.go`                                                                                               |
+| **AnyTLS / NaiveProxy / Juicity / Snell** 入站问题（握手、认证、中继、保存被拒） | `internal/relaysrv/`、`internal/<protocol>/`（`anytls`/`naive`/`juicity`/`snell`） | `internal/tuic/driver.go`、`service/relay_protocol_settings.go`、`frontend/src/schemas/protocols/inbound/`                                                                          |
+| **AnyTLS / NaiveProxy / Juicity / Snell** 分享链接或 Clash 条目错误              | `internal/sub/relay_links.go`、`internal/sub/relay_clash.go`                       | `internal/sub/service.go`（`genRelayLink` 分派）、`sub/clash_service.go`、`internal/sub/relay_links_test.go`                                                                        |
+| 与真实客户端（mihomo / 参考 Juicity 客户端）**互通** 失败                        | `tools/relayinterop/`、`tools/juicityinterop/`                                     | `internal/anytls/interop_test.go`、`internal/snell/interop_test.go`、`internal/juicity/blackbox_test.go`（设置 `XUI_RELAY_INTEROP_CLIENT` / `XUI_JUICITY_INTEROP_CLIENT` 才会运行） |
+| **数据库迁移** / 新增列                                                          | `internal/database/db.go`（AutoMigrate 列表）、`migrate_data.go`                   | `model/model.go`                                                                                                                                                                    |
+| **定时任务调度** 变更                                                            | `web.go` → `startTask()`                                                           | 具体的 `job/*.go`                                                                                                                                                                   |
+| **CORS / 安全响应头 / HTTPS**                                                    | `middleware/`、`web.go`（`initRouter`、TLS 设置）                                  | `config/`（环境变量）                                                                                                                                                               |
+| **环境变量 / 路径 / 数据库类型**                                                 | `internal/config/config.go`                                                        | `.env.example`                                                                                                                                                                      |
+| **前端路由 / 页面**                                                              | `frontend/src/pages/<area>/`、`frontend/src/routes.tsx`                            | `frontend/src/api/queries/`                                                                                                                                                         |
+| **前端 ↔ 后端类型不匹配**                                                        | 重新生成：`cd frontend && npm run gen`（`tools/openapigen`）                       | `frontend/src/generated/`                                                                                                                                                           |
+| **系统状态 / CPU / 指标**                                                        | `service/server.go`、`service/xray_metrics.go`、`service/metric_history.go`        | `controller/server.go`、gopsutil                                                                                                                                                    |
 
 ---
 
