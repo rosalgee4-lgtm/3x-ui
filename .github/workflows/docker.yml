@@ -5,7 +5,14 @@ permissions:
   packages: write
 
 on:
+  # A fork does not run push-triggered workflows: start this by hand, naming the
+  # release tag to build it from that tag and also publish it as latest.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v3.12.2 (empty builds the selected branch)"
+        required: false
+        default: ""
   push:
     tags:
       - "v*.*.*"
@@ -17,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag || github.ref }}
           submodules: true
 
       - name: Docker meta
@@ -26,9 +34,12 @@ jobs:
           images: |
             ghcr.io/rosalgee4-lgtm/3x-ui
           tags: |
-            type=ref,event=branch
+            type=ref,event=branch,enable=${{ !inputs.tag }}
             type=ref,event=tag
             type=semver,pattern={{version}}
+            type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+            type=raw,value=latest,enable=${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
