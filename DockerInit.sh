@@ -64,10 +64,18 @@ tar -xzf "${MTG_PKG}.tar.gz"
 mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
 rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
 chmod +x "${MTG_BIN}"
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-curl -sfLRo geoip_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat
-curl -sfLRo geosite_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat
-curl -sfLRo geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRo geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
+# A geo source can publish its newest release before uploading the files, so
+# fall back to the newest release that actually carries the asset.
+geo_fetch() { # <output> <owner/repo> <asset>
+    curl -sfLRo "$1" "https://github.com/$2/releases/latest/download/$3" && return 0
+    geo_url=$(curl -sfL "https://api.github.com/repos/$2/releases?per_page=10" |
+        grep -o "\"browser_download_url\": *\"[^\"]*/$3\"" | head -n 1 | cut -d'"' -f4)
+    [ -n "$geo_url" ] && curl -sfLRo "$1" "$geo_url"
+}
+geo_fetch geoip.dat Loyalsoldier/v2ray-rules-dat geoip.dat
+geo_fetch geosite.dat Loyalsoldier/v2ray-rules-dat geosite.dat
+geo_fetch geoip_IR.dat FDeghy/Iran-v2ray-rules geoip.dat
+geo_fetch geosite_IR.dat FDeghy/Iran-v2ray-rules geosite.dat
+geo_fetch geoip_RU.dat runetfreedom/russia-v2ray-rules-dat geoip.dat
+geo_fetch geosite_RU.dat runetfreedom/russia-v2ray-rules-dat geosite.dat
 cd ../../
