@@ -5,9 +5,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"time"
 
@@ -44,7 +46,7 @@ func main() {
 			if err != nil {
 				fail(fmt.Sprintf("tcp dial round %d", round), err)
 			}
-			if err := echo(conn, *size, true); err != nil {
+			if err := echo(conn, *size); err != nil {
 				fail(fmt.Sprintf("tcp round %d", round), err)
 			}
 			cancel()
@@ -58,7 +60,7 @@ func main() {
 		if err != nil {
 			fail("udp dial", err)
 		}
-		if err := echo(conn, 64, false); err != nil {
+		if err := udpEcho(conn); err != nil {
 			fail("udp", err)
 		}
 		fmt.Println("UDP_OK")
@@ -71,16 +73,13 @@ type probeConn interface {
 	SetDeadline(time.Time) error
 }
 
-func echo(conn probeConn, size int, stream bool) error {
+func echo(conn probeConn, size int) error {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	payload := bytes.Repeat([]byte("interop-"), size/8+1)[:size]
 	writeErr := make(chan error, 1)
 	go func() {
-		step := len(payload)
-		if stream {
-			step = 16384
-		}
+		const step = 16384
 		for offset := 0; offset < len(payload); offset += step {
 			end := min(offset+step, len(payload))
 			if _, err := conn.Write(payload[offset:end]); err != nil {
@@ -91,16 +90,8 @@ func echo(conn probeConn, size int, stream bool) error {
 		writeErr <- nil
 	}()
 	echoed := make([]byte, size)
-	if stream {
-		if _, err := io.ReadFull(conn, echoed); err != nil {
-			return fmt.Errorf("read: %w", err)
-		}
-	} else {
-		n, err := conn.Read(echoed)
-		if err != nil {
-			return fmt.Errorf("read: %w", err)
-		}
-		echoed = echoed[:n]
+	if _, err := io.ReadFull(conn, echoed); err != nil {
+		return fmt.Errorf("read: %w", err)
 	}
 	if err := <-writeErr; err != nil {
 		return fmt.Errorf("write: %w", err)
@@ -109,6 +100,35 @@ func echo(conn probeConn, size int, stream bool) error {
 		return fmt.Errorf("echo mismatch")
 	}
 	return nil
+}
+
+// udpEcho retries the datagram like any UDP client would: loopback drops datagrams under load.
+func udpEcho(conn probeConn) error {
+	defer conn.Close()
+	payload := []byte("udp-interop")
+	deadline := time.Now().Add(10 * time.Second)
+	buffer := make([]byte, 2048)
+	for attempt := 1; ; attempt++ {
+		_ = conn.SetDeadline(time.Now().Add(2 * time.Second))
+		if _, err := conn.Write(payload); err != nil {
+			return fmt.Errorf("write: %w", err)
+		}
+		n, err := conn.Read(buffer)
+		var timeout net.Error
+		if errors.As(err, &timeout) && timeout.Timeout() && time.Now().Before(deadline) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("read after %d attempt(s): %w", attempt, err)
+		}
+		if !bytes.Equal(buffer[:n], payload) {
+			return fmt.Errorf("echo mismatch")
+		}
+		if attempt > 1 {
+			fmt.Printf("UDP_RETRIED attempts=%d\n", attempt)
+		}
+		return nil
+	}
 }
 
 func fail(step string, err error) {

@@ -44,6 +44,9 @@ func TestMihomoClientInterop(t *testing.T) {
 			if err != nil || !strings.Contains(string(output), "TCP_OK") || !strings.Contains(string(output), "UDP_OK") {
 				t.Fatalf("mihomo client failed: %v\n%s", err, output)
 			}
+			if strings.Contains(string(output), "UDP_RETRIED") {
+				t.Logf("a UDP datagram needed a resend: %s", output)
+			}
 			for _, user := range relay.Users() {
 				if user != "bob@example.test" {
 					t.Fatalf("relay saw %q, want every stream attributed to bob", user)

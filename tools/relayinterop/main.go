@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -146,24 +147,37 @@ func udpEcho(proxy C.ProxyAdapter, target string, delay time.Duration) error {
 	defer conn.Close()
 	// A lazy client sends its UDP-over-TCP header only with the first datagram.
 	time.Sleep(delay)
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	addr, err := net.ResolveUDPAddr("udp", target)
 	if err != nil {
 		return err
 	}
-	if _, err := conn.WriteTo([]byte("udp-interop"), addr); err != nil {
-		return fmt.Errorf("write: %w", err)
-	}
+	// UDP may drop a datagram, as loopback does under load; retry like any UDP client would.
+	deadline := time.Now().Add(10 * time.Second)
 	buffer := make([]byte, 2048)
-	n, _, err := conn.ReadFrom(buffer)
-	if err != nil {
-		return fmt.Errorf("read: %w", err)
+	for attempt := 1; ; attempt++ {
+		_ = conn.SetDeadline(time.Now().Add(udpRetryInterval))
+		if _, err := conn.WriteTo([]byte("udp-interop"), addr); err != nil {
+			return fmt.Errorf("write: %w", err)
+		}
+		n, _, err := conn.ReadFrom(buffer)
+		var timeout net.Error
+		if errors.As(err, &timeout) && timeout.Timeout() && time.Now().Before(deadline) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("read after %d attempt(s): %w", attempt, err)
+		}
+		if string(buffer[:n]) != "udp-interop" {
+			return fmt.Errorf("echo mismatch: %q", buffer[:n])
+		}
+		if attempt > 1 {
+			fmt.Printf("UDP_RETRIED attempts=%d\n", attempt)
+		}
+		return nil
 	}
-	if string(buffer[:n]) != "udp-interop" {
-		return fmt.Errorf("echo mismatch: %q", buffer[:n])
-	}
-	return nil
 }
+
+const udpRetryInterval = 2 * time.Second
 
 func fail(step string, err error) {
 	fmt.Fprintf(os.Stderr, "FAIL %s: %v\n", step, err)

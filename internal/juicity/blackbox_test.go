@@ -26,6 +26,9 @@ func TestJuicityClientInterop(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "TCP_OK") || !strings.Contains(string(out), "UDP_OK") {
 		t.Fatalf("Juicity client failed: %v\n%s\nrelay users %v, targets %v", err, out, relay.Users(), relay.Targets())
 	}
+	if strings.Contains(string(out), "UDP_RETRIED") {
+		t.Logf("a UDP datagram needed a resend: %s", out)
+	}
 	users := relay.Users()
 	if len(users) != 4 {
 		t.Fatalf("want three TCP requests and one UDP session, got %v", users)

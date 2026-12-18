@@ -745,8 +745,13 @@ func TestClientThatStopsReadingLosesItsSession(t *testing.T) {
 
 	// Not reading for five stall bounds; the server's writes back up meanwhile.
 	time.Sleep(time.Second)
-	if _, err := io.Copy(io.Discard, conn); err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatalf("draining the session ended with %v, want the server to have closed it", err)
+	// A write cut off by its deadline leaves a torn TLS record, so the client may see a
+	// record error instead of EOF; only a drain that never ends means the session survived.
+	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	_, err := io.Copy(io.Discard, conn)
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		t.Fatal("the server kept the session of a client that stopped reading")
 	}
 }
 

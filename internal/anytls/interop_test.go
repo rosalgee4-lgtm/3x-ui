@@ -26,6 +26,9 @@ func TestMihomoClientInterop(t *testing.T) {
 	if err != nil || !strings.Contains(string(output), "TCP_OK") || !strings.Contains(string(output), "UDP_OK") {
 		t.Fatalf("mihomo client failed: %v\n%s", err, output)
 	}
+	if strings.Contains(string(output), "UDP_RETRIED") {
+		t.Logf("a UDP datagram needed a resend: %s", output)
+	}
 
 	// mihomo opens UoT lazily on a reused session and drops the session if SYNACK waits for it.
 	output, err = exec.Command(probe,
@@ -34,6 +37,9 @@ func TestMihomoClientInterop(t *testing.T) {
 	).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "UDP_OK") {
 		t.Fatalf("mihomo client failed on a reused session with a late first datagram: %v\n%s", err, output)
+	}
+	if strings.Contains(string(output), "UDP_RETRIED") {
+		t.Logf("a UDP datagram needed a resend: %s", output)
 	}
 	users := relay.Users()
 	if len(users) == 0 {
