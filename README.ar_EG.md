@@ -83,12 +83,6 @@ bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/inst
 bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) v3.12.2
 ```
 
-لتثبيت بنية **dev** المتجددة (أحدث إصدار أولي لكل التزام (commit) من `main`، وليس إصدارًا مستقرًا)، مرّر `dev-latest`:
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) dev-latest
-```
-
 أثناء التثبيت، يتم إنشاء اسم مستخدم وكلمة مرور ومسار وصول عشوائية. بعد التثبيت، شغّل `x-ui` لفتح قائمة الإدارة، حيث يمكنك بدء/إيقاف الخدمة، وعرض أو إعادة تعيين بيانات تسجيل الدخول، وإدارة شهادات SSL، والمزيد.
 
 يُنشر مع كل ملف إصدار مجموع تحقق `.sha256` بجانبه، ويتحقق كل من `install.sh` وأداة التحديث من الأرشيف مقابل هذا المجموع ويتوقفان عند عدم التطابق.

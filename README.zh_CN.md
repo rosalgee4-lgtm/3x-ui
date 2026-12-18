@@ -160,12 +160,6 @@ bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/inst
 bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) v3.12.2
 ```
 
-若要安装滚动更新的 **dev** 版本（来自 `main` 的最新逐次提交预发布版本，而非稳定版本），请传入 `dev-latest`：
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/rosalgee4-lgtm/3x-ui/main/install.sh) dev-latest
-```
-
 安装过程中会生成随机的用户名、密码和访问路径。安装完成后，运行 `x-ui` 打开管理菜单，您可以在其中启动/停止服务、查看或重置登录凭据、管理 SSL 证书等。
 
 每个发布资源都会在其旁边附带一个 `.sha256` 校验和。`install.sh` 和更新程序都会据此校验压缩包，不匹配时中止。
