@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "No added Fake DNS servers.",
   "emptyBalancersDesc": "No added balancers.",
   "somethingWentWrong": "Something went wrong",
+  "panelNoResponse": "The panel did not respond. Check the connection and try again.",
   "subscription": {
     "title": "Subscription info",
     "status": "Status",
@@ -1401,6 +1402,18 @@
     "nodes": {
       "configSyncPending": "Config sync pending",
       "configSyncPaused": "Config sync paused",
+      "configState": {
+        "title": "Configuration",
+        "masterSyncClear": "Master sync clear",
+        "xrayReport": "Xray report",
+        "masterSyncClearTip": "No configuration is waiting for master sync.",
+        "pendingTip": "Configuration is waiting to sync.",
+        "disabledTip": "Node disabled.",
+        "offlineTip": "Node offline.",
+        "subNodeTip": "Read-only sub-node.",
+        "noStateTip": "No Xray state reported.",
+        "noSyncStateTip": "No sync state reported."
+      },
       "restartXray": "Restart Xray",
       "restartPanel": "Restart Panel",
       "restartConfirmTitle": "Restart {name}?",
@@ -2257,10 +2270,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "This looks like a WireGuard configuration. Use the WireGuard outbound protocol.",
         "menu": "OpenVPN",
-        "mode": "Profile compatibility",
-        "generic": "Generic",
-        "express": "ExpressVPN Manual Configuration",
-        "boundary": "Select ExpressVPN only for a trusted manual UDP export. Scripts, external files, weaker verification, and compression are blocked.",
         "check": "Check profile",
         "valid": "Profile validated",
         "invalid": "Profile validation failed",
@@ -2272,11 +2281,12 @@
         "review": "Review this directive or the required inline material in your provider’s export.",
         "ignored": "Ignored hint. The tunnel does not apply this option.",
         "credentials": "Enter the profile’s separate OpenVPN username and password.",
-        "chooseMode": "Select a supported compatibility mode.",
-        "useExpress": "For a trusted manual ExpressVPN UDP export, select ExpressVPN Manual Configuration and check again.",
         "replace": "Replace this OpenVPN profile and its credentials?",
         "rejected": "Rejected",
-        "policyDisabled": "Blocked by policy"
+        "policyDisabled": "Blocked by policy",
+        "serverName": "Server certificate name (optional)",
+        "serverNameHint": "Only needed when a profile uses a raw IP remote without verify-x509-name or an IP SAN.",
+        "invalidServerName": "Enter a valid server certificate name without spaces or control characters."
       },
       "openvpnInput": "Profile input",
       "openvpnPaste": "Paste profile",
@@ -2436,6 +2446,8 @@
         "tagRequired": "Tag is required",
         "tagPlaceholder": "unique-tag",
         "localIpPlaceholder": "local IP",
+        "linkImported": "Link imported successfully",
+        "linkInvalid": "Invalid share link",
         "dialerProxyPlaceholder": "Select an outbound to chain through",
         "dialerProxyHint": "Dial this outbound through another outbound (by tag) to build a proxy chain. Leave empty to connect directly.",
         "dialerProxyMissing": "No outbound with this tag is available to chain through.",

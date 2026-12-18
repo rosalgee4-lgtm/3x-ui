@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "未添加 Fake DNS 服务器。",
   "emptyBalancersDesc": "未添加负载均衡器。",
   "somethingWentWrong": "出了点问题",
+  "panelNoResponse": "面板没有响应。请检查网络连接后重试。",
   "subscription": {
     "title": "订阅信息",
     "status": "状态",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "配置等待同步",
       "configSyncPaused": "配置同步已暂停",
+      "configState": {
+        "title": "配置",
+        "masterSyncClear": "主面板同步队列为空",
+        "xrayReport": "Xray 报告",
+        "masterSyncClearTip": "没有配置等待从主面板同步。",
+        "pendingTip": "配置等待同步。",
+        "disabledTip": "节点已停用。",
+        "offlineTip": "节点离线。",
+        "subNodeTip": "只读子节点。",
+        "noStateTip": "未报告 Xray 状态。",
+        "noSyncStateTip": "未报告同步状态。"
+      },
       "restartXray": "重启 Xray",
       "restartPanel": "重启面板",
       "restartConfirmTitle": "重启 {name}？",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "这似乎是 WireGuard 配置。请选择 WireGuard 作为出站协议。",
         "menu": "OpenVPN",
-        "mode": "配置兼容性",
-        "generic": "通用",
-        "express": "ExpressVPN 手动配置",
-        "boundary": "仅对可信的 UDP 手动导出文件选择 ExpressVPN。脚本、外部文件、弱化验证和压缩均被阻止。",
         "check": "检查配置",
         "valid": "配置验证通过",
         "invalid": "配置验证失败",
@@ -2142,11 +2151,12 @@
         "review": "请在服务商导出的文件中检查此指令或必需的内嵌材料。",
         "ignored": "已忽略提示。隧道不会应用此选项。",
         "credentials": "请输入单独提供的 OpenVPN 用户名和密码。",
-        "chooseMode": "请选择受支持的兼容模式。",
-        "useExpress": "如果是可信的 ExpressVPN UDP 手动导出文件，请选择 ExpressVPN 手动配置后重试。",
         "replace": "要替换此 OpenVPN 配置及其凭据吗？",
         "rejected": "已拒绝",
-        "policyDisabled": "被策略阻止"
+        "policyDisabled": "被策略阻止",
+        "serverName": "服务器证书名称（可选）",
+        "serverNameHint": "仅当配置使用纯 IP 且没有 verify-x509-name 或 IP SAN 时需要填写。",
+        "invalidServerName": "请输入不含空格或控制字符的有效服务器证书名称。"
       },
       "openvpnInput": "配置文件输入",
       "openvpnPaste": "粘贴配置文件",
@@ -2306,6 +2316,8 @@
         "tagRequired": "标签为必填项",
         "tagPlaceholder": "唯一标签",
         "localIpPlaceholder": "本地 IP",
+        "linkImported": "链接导入成功",
+        "linkInvalid": "无效的分享链接",
         "dialerProxyPlaceholder": "选择要串联的出站",
         "dialerProxyHint": "让此出站通过另一个出站（按标签）拨号，以建立代理链。留空则直接连接。",
         "dialerProxyMissing": "没有带此标签的出站可供串联。",

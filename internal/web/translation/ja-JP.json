@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "追加されたFake DNSサーバーはありません。",
   "emptyBalancersDesc": "追加されたバランサーはありません。",
   "somethingWentWrong": "エラーが発生しました",
+  "panelNoResponse": "パネルから応答がありませんでした。接続を確認してから、もう一度お試しください。",
   "subscription": {
     "title": "サブスクリプション情報",
     "status": "ステータス",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "設定の同期を保留中",
       "configSyncPaused": "設定の同期を一時停止中",
+      "configState": {
+        "title": "設定",
+        "masterSyncClear": "マスター同期の待機なし",
+        "xrayReport": "Xray の報告",
+        "masterSyncClearTip": "マスター同期を待つ設定はありません。",
+        "pendingTip": "設定の同期待ちです。",
+        "disabledTip": "ノードは無効です。",
+        "offlineTip": "ノードはオフラインです。",
+        "subNodeTip": "読み取り専用サブノード。",
+        "noStateTip": "Xray の状態は未報告です。",
+        "noSyncStateTip": "同期状態は報告されていません。"
+      },
       "restartXray": "Xrayを再起動",
       "restartPanel": "パネルを再起動",
       "restartConfirmTitle": "{name}を再起動しますか？",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "これは WireGuard の設定のようです。アウトバウンドのプロトコルに WireGuard を選択してください。",
         "menu": "OpenVPN",
-        "mode": "プロファイル互換性",
-        "generic": "汎用",
-        "express": "ExpressVPN 手動設定",
-        "boundary": "信頼できる UDP 手動エクスポートにのみ ExpressVPN を選択してください。スクリプト、外部ファイル、検証の弱体化、圧縮は許可されません。",
         "check": "プロファイルを確認",
         "valid": "プロファイルの検証に成功しました",
         "invalid": "プロファイルの検証に失敗しました",
@@ -2142,11 +2151,12 @@
         "review": "プロバイダーのエクスポートでこのディレクティブまたは必要なインラインデータを確認してください。",
         "ignored": "参考オプションは無視されました。トンネルには適用されません。",
         "credentials": "OpenVPN 専用のユーザー名とパスワードを別途入力してください。",
-        "chooseMode": "対応する互換モードを選択してください。",
-        "useExpress": "信頼できる ExpressVPN の UDP 手動エクスポートの場合は、ExpressVPN 手動設定を選択して再確認してください。",
         "replace": "この OpenVPN プロファイルと認証情報を置き換えますか？",
         "rejected": "拒否",
-        "policyDisabled": "ポリシーによりブロック"
+        "policyDisabled": "ポリシーによりブロック",
+        "serverName": "サーバー証明書名（任意）",
+        "serverNameHint": "verify-x509-name や IP SAN のない直接 IP リモートを使うプロファイルでのみ必要です。",
+        "invalidServerName": "空白や制御文字を含まない有効なサーバー証明書名を入力してください。"
       },
       "openvpnInput": "プロファイル入力",
       "openvpnPaste": "プロファイルを貼り付け",
@@ -2306,6 +2316,8 @@
         "tagRequired": "タグは必須です",
         "tagPlaceholder": "一意のタグ",
         "localIpPlaceholder": "ローカル IP",
+        "linkImported": "リンクをインポートしました",
+        "linkInvalid": "無効な共有リンクです",
         "dialerProxyPlaceholder": "経由するアウトバウンドを選択",
         "dialerProxyHint": "このアウトバウンドを別のアウトバウンド（タグ指定）経由で接続し、プロキシチェーンを構成します。直接接続する場合は空のままにします。",
         "dialerProxyMissing": "このタグのアウトバウンドがないため、チェーンできません。",

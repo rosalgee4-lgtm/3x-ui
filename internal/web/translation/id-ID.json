@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "Tidak ada server Fake DNS yang ditambahkan.",
   "emptyBalancersDesc": "Tidak ada penyeimbang yang ditambahkan.",
   "somethingWentWrong": "Terjadi kesalahan",
+  "panelNoResponse": "Panel tidak merespons. Periksa koneksi lalu coba lagi.",
   "subscription": {
     "title": "Info langganan",
     "status": "Status",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "Sinkronisasi konfigurasi tertunda",
       "configSyncPaused": "Sinkronisasi konfigurasi dijeda",
+      "configState": {
+        "title": "Konfigurasi",
+        "masterSyncClear": "Sinkronisasi master kosong",
+        "xrayReport": "Laporan Xray",
+        "masterSyncClearTip": "Tidak ada konfigurasi yang menunggu sinkronisasi master.",
+        "pendingTip": "Konfigurasi menunggu sinkronisasi.",
+        "disabledTip": "Node nonaktif.",
+        "offlineTip": "Node offline.",
+        "subNodeTip": "Sub-node hanya-baca.",
+        "noStateTip": "Status Xray belum dilaporkan.",
+        "noSyncStateTip": "Status sinkronisasi tidak dilaporkan."
+      },
       "restartXray": "Mulai ulang Xray",
       "restartPanel": "Mulai ulang panel",
       "restartConfirmTitle": "Mulai ulang {name}?",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "Ini tampaknya konfigurasi WireGuard. Gunakan WireGuard sebagai protokol keluar.",
         "menu": "OpenVPN",
-        "mode": "Kompatibilitas profil",
-        "generic": "Generik",
-        "express": "Konfigurasi Manual ExpressVPN",
-        "boundary": "Pilih ExpressVPN hanya untuk ekspor UDP manual tepercaya. Skrip, berkas eksternal, verifikasi yang lebih lemah, dan kompresi diblokir.",
         "check": "Periksa profil",
         "valid": "Profil tervalidasi",
         "invalid": "Validasi profil gagal",
@@ -2142,11 +2151,12 @@
         "review": "Tinjau direktif ini atau data sebaris yang diperlukan dalam ekspor penyedia.",
         "ignored": "Petunjuk diabaikan. Terowongan tidak menerapkan opsi ini.",
         "credentials": "Masukkan nama pengguna dan kata sandi OpenVPN secara terpisah.",
-        "chooseMode": "Pilih mode kompatibilitas yang didukung.",
-        "useExpress": "Untuk ekspor UDP manual ExpressVPN tepercaya, pilih Konfigurasi Manual ExpressVPN dan periksa lagi.",
         "replace": "Ganti profil OpenVPN ini beserta kredensialnya?",
         "rejected": "Ditolak",
-        "policyDisabled": "Diblokir oleh kebijakan"
+        "policyDisabled": "Diblokir oleh kebijakan",
+        "serverName": "Nama sertifikat server (opsional)",
+        "serverNameHint": "Hanya diperlukan jika profil menggunakan IP langsung tanpa verify-x509-name atau IP SAN.",
+        "invalidServerName": "Masukkan nama sertifikat server yang valid tanpa spasi atau karakter kontrol."
       },
       "openvpnInput": "Input profil",
       "openvpnPaste": "Tempel profil",
@@ -2306,6 +2316,8 @@
         "tagRequired": "Tag wajib diisi",
         "tagPlaceholder": "tag-unik",
         "localIpPlaceholder": "IP lokal",
+        "linkImported": "Tautan berhasil diimpor",
+        "linkInvalid": "Tautan berbagi tidak valid",
         "dialerProxyPlaceholder": "Pilih outbound untuk dirantai",
         "dialerProxyHint": "Hubungkan outbound ini melalui outbound lain (berdasarkan tag) untuk membuat rantai proxy. Kosongkan untuk terhubung langsung.",
         "dialerProxyMissing": "Tidak ada outbound dengan tag ini yang tersedia untuk dirantai.",

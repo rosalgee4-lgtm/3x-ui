@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "No hay servidores Fake DNS añadidos.",
   "emptyBalancersDesc": "No hay balanceadores añadidos.",
   "somethingWentWrong": "Algo salió mal",
+  "panelNoResponse": "El panel no respondió. Comprueba la conexión e inténtalo de nuevo.",
   "subscription": {
     "title": "Información de suscripción",
     "status": "Estado",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "Sincronización de configuración pendiente",
       "configSyncPaused": "Sincronización de configuración en pausa",
+      "configState": {
+        "title": "Configuración",
+        "masterSyncClear": "Sin sincronización pendiente del panel principal",
+        "xrayReport": "Informe de Xray",
+        "masterSyncClearTip": "No hay configuración pendiente de sincronizar desde el panel principal.",
+        "pendingTip": "Configuración pendiente de sincronización.",
+        "disabledTip": "Nodo deshabilitado.",
+        "offlineTip": "Nodo sin conexión.",
+        "subNodeTip": "Subnodo de solo lectura.",
+        "noStateTip": "Estado de Xray no informado.",
+        "noSyncStateTip": "No se informó del estado de sincronización."
+      },
       "restartXray": "Reiniciar Xray",
       "restartPanel": "Reiniciar panel",
       "restartConfirmTitle": "¿Reiniciar {name}?",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "Esto parece una configuración de WireGuard. Usa WireGuard como protocolo de salida.",
         "menu": "OpenVPN",
-        "mode": "Compatibilidad del perfil",
-        "generic": "Genérico",
-        "express": "Configuración manual de ExpressVPN",
-        "boundary": "Selecciona ExpressVPN solo para una exportación UDP manual de confianza. Se bloquean los scripts, los archivos externos, la verificación débil y la compresión.",
         "check": "Comprobar perfil",
         "valid": "Perfil validado",
         "invalid": "Error al validar el perfil",
@@ -2142,11 +2151,12 @@
         "review": "Revisa esta directiva o los datos en línea requeridos en la exportación del proveedor.",
         "ignored": "Opción orientativa ignorada. El túnel no la aplica.",
         "credentials": "Introduce el usuario y la contraseña separados de OpenVPN.",
-        "chooseMode": "Selecciona un modo de compatibilidad admitido.",
-        "useExpress": "Para una exportación UDP manual de confianza, selecciona Configuración manual de ExpressVPN y vuelve a comprobar.",
         "replace": "¿Reemplazar este perfil de OpenVPN y sus credenciales?",
         "rejected": "Rechazada",
-        "policyDisabled": "Bloqueada por la política"
+        "policyDisabled": "Bloqueada por la política",
+        "serverName": "Nombre del certificado del servidor (opcional)",
+        "serverNameHint": "Solo es necesario si el perfil usa una IP directa sin verify-x509-name ni IP SAN.",
+        "invalidServerName": "Introduce un nombre de certificado de servidor válido sin espacios ni caracteres de control."
       },
       "openvpnInput": "Entrada del perfil",
       "openvpnPaste": "Pegar perfil",
@@ -2306,6 +2316,8 @@
         "tagRequired": "La etiqueta es obligatoria",
         "tagPlaceholder": "etiqueta-única",
         "localIpPlaceholder": "IP local",
+        "linkImported": "Enlace importado correctamente",
+        "linkInvalid": "Enlace para compartir no válido",
         "dialerProxyPlaceholder": "Selecciona una salida para encadenar",
         "dialerProxyHint": "Conecta esta salida a través de otra salida (por etiqueta) para crear una cadena de proxy. Déjalo vacío para conectar directamente.",
         "dialerProxyMissing": "No hay ninguna salida con esta etiqueta disponible para encadenar.",

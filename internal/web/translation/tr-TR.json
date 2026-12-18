@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "Eklenmiş Fake DNS sunucusu yok.",
   "emptyBalancersDesc": "Eklenmiş dengeleyici yok.",
   "somethingWentWrong": "Bir hata oluştu",
+  "panelNoResponse": "Panel yanıt vermedi. Bağlantıyı kontrol edip tekrar deneyin.",
   "subscription": {
     "title": "Abonelik Bilgisi",
     "status": "Durum",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "Yapılandırma eşitlemesi bekliyor",
       "configSyncPaused": "Yapılandırma eşitlemesi duraklatıldı",
+      "configState": {
+        "title": "Yapılandırma",
+        "masterSyncClear": "Ana panel eşitleme kuyruğu boş",
+        "xrayReport": "Xray bildirimi",
+        "masterSyncClearTip": "Ana panel eşitlemesini bekleyen yapılandırma yok.",
+        "pendingTip": "Yapılandırma eşitleme bekliyor.",
+        "disabledTip": "Düğüm devre dışı.",
+        "offlineTip": "Düğüm çevrimdışı.",
+        "subNodeTip": "Salt okunur alt düğüm.",
+        "noStateTip": "Xray durumu bildirilmedi.",
+        "noSyncStateTip": "Eşitleme durumu bildirilmedi."
+      },
       "restartXray": "Xray yeniden başlat",
       "restartPanel": "Paneli yeniden başlat",
       "restartConfirmTitle": "{name} yeniden başlatılsın mı?",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "Bu, bir WireGuard yapılandırmasına benziyor. Giden bağlantı protokolü olarak WireGuard'ı seçin.",
         "menu": "OpenVPN",
-        "mode": "Profil uyumluluğu",
-        "generic": "Genel",
-        "express": "ExpressVPN Manuel Yapılandırma",
-        "boundary": "ExpressVPN’i yalnızca güvenilir bir manuel UDP dışa aktarımı için seçin. Betikler, harici dosyalar, zayıf doğrulama ve sıkıştırma engellenir.",
         "check": "Profili denetle",
         "valid": "Profil doğrulandı",
         "invalid": "Profil doğrulanamadı",
@@ -2142,11 +2151,12 @@
         "review": "Sağlayıcınızın dışa aktarımındaki bu yönergeyi veya gereken satır içi verileri inceleyin.",
         "ignored": "İpucu atlandı. Tünel bu seçeneği uygulamaz.",
         "credentials": "Ayrı OpenVPN kullanıcı adını ve parolasını girin.",
-        "chooseMode": "Desteklenen bir uyumluluk modu seçin.",
-        "useExpress": "Güvenilir bir manuel UDP dışa aktarımı için ExpressVPN Manuel Yapılandırma’yı seçip yeniden denetleyin.",
         "replace": "Bu OpenVPN profili ve kimlik bilgileri değiştirilsin mi?",
         "rejected": "Reddedildi",
-        "policyDisabled": "İlke nedeniyle engellendi"
+        "policyDisabled": "İlke nedeniyle engellendi",
+        "serverName": "Sunucu sertifika adı (isteğe bağlı)",
+        "serverNameHint": "Yalnızca profil verify-x509-name veya IP SAN olmadan ham IP kullandığında gereklidir.",
+        "invalidServerName": "Boşluk veya kontrol karakteri içermeyen geçerli bir sunucu sertifika adı girin."
       },
       "openvpnInput": "Profil girişi",
       "openvpnPaste": "Profili yapıştır",
@@ -2306,6 +2316,8 @@
         "tagRequired": "Etiket zorunludur",
         "tagPlaceholder": "benzersiz-etiket",
         "localIpPlaceholder": "yerel IP",
+        "linkImported": "Bağlantı başarıyla içe aktarıldı",
+        "linkInvalid": "Geçersiz paylaşım bağlantısı",
         "dialerProxyPlaceholder": "Zincirlemek için bir giden bağlantı seçin",
         "dialerProxyHint": "Bir proxy zinciri oluşturmak için bu giden bağlantıyı başka bir giden bağlantı (etikete göre) üzerinden bağlayın. Doğrudan bağlanmak için boş bırakın.",
         "dialerProxyMissing": "Bu etikete sahip, zincirleme kullanılabilecek bir giden bağlantı yok.",

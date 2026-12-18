@@ -82,6 +82,7 @@
   "emptyFakeDnsDesc": "مفيش سيرفر Fake DNS مضاف.",
   "emptyBalancersDesc": "مفيش موازن تحميل مضاف.",
   "somethingWentWrong": "حدث خطأ ما",
+  "panelNoResponse": "لم تستجب اللوحة. تحقّق من الاتصال وحاول مرة أخرى.",
   "subscription": {
     "title": "معلومات الاشتراك",
     "status": "الحالة",
@@ -1271,6 +1272,18 @@
     "nodes": {
       "configSyncPending": "مزامنة الإعدادات معلّقة",
       "configSyncPaused": "مزامنة الإعدادات متوقفة مؤقتًا",
+      "configState": {
+        "title": "الإعدادات",
+        "masterSyncClear": "لا توجد مزامنة معلقة مع اللوحة الرئيسية",
+        "xrayReport": "تقرير Xray",
+        "masterSyncClearTip": "لا توجد إعدادات تنتظر المزامنة مع اللوحة الرئيسية.",
+        "pendingTip": "الإعدادات بانتظار المزامنة.",
+        "disabledTip": "العقدة معطّلة.",
+        "offlineTip": "العقدة غير متصلة.",
+        "subNodeTip": "عقدة فرعية للقراءة فقط.",
+        "noStateTip": "لم تُبلَّغ حالة Xray.",
+        "noSyncStateTip": "لم يتم الإبلاغ عن حالة المزامنة."
+      },
       "restartXray": "إعادة تشغيل Xray",
       "restartPanel": "إعادة تشغيل اللوحة",
       "restartConfirmTitle": "إعادة تشغيل {name}؟",
@@ -2127,10 +2140,6 @@
       "openvpnImport": {
         "wireguardProfileDetected": "يبدو أن هذا ملف إعداد WireGuard. اختر WireGuard كبروتوكول للاتصال الصادر.",
         "menu": "OpenVPN",
-        "mode": "توافق الملف الشخصي",
-        "generic": "عام",
-        "express": "الإعداد اليدوي لـ ExpressVPN",
-        "boundary": "اختر ExpressVPN فقط لتصدير UDP يدوي موثوق. تُحظر البرامج النصية والملفات الخارجية والتحقق الأضعف والضغط.",
         "check": "فحص الملف الشخصي",
         "valid": "تم التحقق من الملف الشخصي",
         "invalid": "فشل التحقق من الملف الشخصي",
@@ -2142,11 +2151,12 @@
         "review": "راجع هذا التوجيه أو البيانات المضمنة المطلوبة في تصدير مزود الخدمة.",
         "ignored": "تم تجاهل التلميح. النفق لا يطبق هذا الخيار.",
         "credentials": "أدخل اسم مستخدم OpenVPN وكلمة المرور المنفصلين.",
-        "chooseMode": "اختر وضع توافق مدعوماً.",
-        "useExpress": "لتصدير UDP يدوي موثوق من ExpressVPN، اختر الإعداد اليدوي لـ ExpressVPN وأعد الفحص.",
         "replace": "هل تريد استبدال ملف OpenVPN وبيانات اعتماده؟",
         "rejected": "مرفوض",
-        "policyDisabled": "محظور بموجب السياسة"
+        "policyDisabled": "محظور بموجب السياسة",
+        "serverName": "اسم شهادة الخادم (اختياري)",
+        "serverNameHint": "مطلوب فقط عندما يستخدم الملف عنوان IP خامًا بدون verify-x509-name أو IP SAN.",
+        "invalidServerName": "أدخل اسم شهادة خادم صالحًا بدون مسافات أو أحرف تحكم."
       },
       "openvpnInput": "إدخال الملف الشخصي",
       "openvpnPaste": "لصق الملف الشخصي",
@@ -2306,6 +2316,8 @@
         "tagRequired": "الوسم مطلوب",
         "tagPlaceholder": "وسم-فريد",
         "localIpPlaceholder": "IP محلي",
+        "linkImported": "تم استيراد الرابط بنجاح",
+        "linkInvalid": "رابط مشاركة غير صالح",
         "dialerProxyPlaceholder": "اختر مخرجًا لتمرير الاتصال عبره",
         "dialerProxyHint": "وجّه هذا المخرج عبر مخرج آخر (حسب الوسم) لبناء سلسلة بروكسي. اتركه فارغًا للاتصال المباشر.",
         "dialerProxyMissing": "لا يوجد مخرج بهذا الوسم متاح لربطه في السلسلة.",
